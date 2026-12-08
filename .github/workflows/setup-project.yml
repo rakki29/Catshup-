@@ -1,4 +1,4 @@
-name: Setup CatchUp Project Files
+name: Setup CatchUp IPTV Pro
 
 on:
   workflow_dispatch:
@@ -13,10 +13,16 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Create project files
+      - name: Generate IPTV CatchUp Project
         run: |
           mkdir -p app/src/main/java/com/catchup/app
           mkdir -p app/src/main/res/layout
+
+          cat << 'EOF' > gradle.properties
+          org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8
+          android.useAndroidX=true
+          android.nonTransitiveRClass=true
+          EOF
 
           cat << 'EOF' > settings.gradle.kts
           pluginManagement {
@@ -58,8 +64,8 @@ jobs:
                   applicationId = "com.catchup.app"
                   minSdk = 24
                   targetSdk = 34
-                  versionCode = 1
-                  versionName = "1.0"
+                  versionCode = 2
+                  versionName = "2.0"
               }
 
               buildTypes {
@@ -84,6 +90,12 @@ jobs:
               implementation("androidx.core:core-ktx:1.13.1")
               implementation("androidx.appcompat:appcompat:1.6.1")
               implementation("com.google.android.material:material:1.12.0")
+              implementation("androidx.recyclerview:recyclerview:1.3.2")
+              implementation("org.jsoup:jsoup:1.17.2")
+              implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.0")
+              implementation("androidx.media3:media3-exoplayer:1.3.1")
+              implementation("androidx.media3:media3-exoplayer-hls:1.3.1")
+              implementation("androidx.media3:media3-ui:1.3.1")
           }
           EOF
 
@@ -96,7 +108,7 @@ jobs:
 
               <application
                   android:allowBackup="true"
-                  android:label="CatchUp 2M &amp; AJ360"
+                  android:label="IPTV CatchUp"
                   android:supportsRtl="true"
                   android:usesCleartextTraffic="true"
                   android:theme="@style/Theme.MaterialComponents.DayNight.NoActionBar">
@@ -110,6 +122,16 @@ jobs:
                           <category android:name="android.intent.category.LAUNCHER" />
                       </intent-filter>
                   </activity>
+
+                  <activity
+                      android:name=".SettingsActivity"
+                      android:exported="false" />
+
+                  <activity
+                      android:name=".PlayerActivity"
+                      android:exported="false"
+                      android:screenOrientation="sensorLandscape"
+                      android:configChanges="orientation|screenSize|keyboardHidden" />
               </application>
 
           </manifest>
@@ -121,164 +143,396 @@ jobs:
               android:layout_width="match_parent"
               android:layout_height="match_parent"
               android:orientation="vertical"
-              android:background="#121212">
+              android:background="#0D1117">
 
+              <!-- شريط علوي بنمط IPTV -->
+              <LinearLayout
+                  android:layout_width="match_parent"
+                  android:layout_height="60dp"
+                  android:orientation="horizontal"
+                  android:gravity="center_vertical"
+                  android:paddingHorizontal="16dp"
+                  android:background="#161B22">
+
+                  <TextView
+                      android:layout_width="0dp"
+                      android:layout_height="wrap_content"
+                      android:layout_weight="1"
+                      android:text="IPTV CATCH-UP"
+                      android:textColor="#58A6FF"
+                      android:textSize="20sp"
+                      android:textStyle="bold" />
+
+                  <Button
+                      android:id="@+id/btnSettings"
+                      android:layout_width="wrap_content"
+                      android:layout_height="40dp"
+                      android:text="⚙ الإعدادات"
+                      android:backgroundTint="#21262D"
+                      android:textColor="#FFFFFF" />
+              </LinearLayout>
+
+              <!-- اختيار القناة -->
               <LinearLayout
                   android:layout_width="match_parent"
                   android:layout_height="wrap_content"
                   android:orientation="horizontal"
-                  android:padding="6dp"
-                  android:background="#1F1F1F">
+                  android:padding="12dp">
 
                   <Button
-                      android:id="@+id/btn2M"
+                      android:id="@+id/btnChannel2M"
                       android:layout_width="0dp"
-                      android:layout_height="wrap_content"
+                      android:layout_height="56dp"
                       android:layout_weight="1"
-                      android:text="2M Replay"
-                      android:backgroundTint="#2E7D32"
+                      android:text="📺 قناة 2M (دوزيم)"
+                      android:textSize="15sp"
+                      android:backgroundTint="#238636"
                       android:textColor="#FFFFFF"
-                      android:layout_marginEnd="4dp"/>
+                      android:layout_marginEnd="6dp" />
 
                   <Button
-                      android:id="@+id/btnAJ360"
+                      android:id="@+id/btnChannelAJ360"
                       android:layout_width="0dp"
-                      android:layout_height="wrap_content"
+                      android:layout_height="56dp"
                       android:layout_weight="1"
-                      android:text="الجزيرة 360"
-                      android:backgroundTint="#1565C0"
+                      android:text="📺 الجزيرة 360"
+                      android:textSize="15sp"
+                      android:backgroundTint="#1F6FEB"
                       android:textColor="#FFFFFF"
-                      android:layout_marginStart="4dp"/>
+                      android:layout_marginStart="6dp" />
               </LinearLayout>
 
-              <LinearLayout
-                  android:id="@+id/streamBar"
+              <TextView
+                  android:id="@+id/tvStatus"
                   android:layout_width="match_parent"
                   android:layout_height="wrap_content"
-                  android:orientation="horizontal"
-                  android:padding="6dp"
-                  android:background="#B71C1C"
-                  android:visibility="gone">
+                  android:paddingHorizontal="16dp"
+                  android:paddingBottom="8dp"
+                  android:text="اختر قناة لعرض البرامج (الأحدث أولاً)"
+                  android:textColor="#8B949E"
+                  android:textSize="14sp" />
 
-                  <Button
-                      android:id="@+id/btnPlayExternal"
-                      android:layout_width="0dp"
-                      android:layout_height="wrap_content"
-                      android:layout_weight="2"
-                      android:text="▶ تشغيل / Cast"
-                      android:backgroundTint="#D32F2F"
-                      android:textColor="#FFFFFF"
-                      android:layout_marginEnd="4dp"/>
+              <ProgressBar
+                  android:id="@+id/progressBar"
+                  android:layout_width="wrap_content"
+                  android:layout_height="wrap_content"
+                  android:layout_gravity="center"
+                  android:visibility="gone" />
 
-                  <Button
-                      android:id="@+id/btnCopyUrl"
-                      android:layout_width="0dp"
-                      android:layout_height="wrap_content"
-                      android:layout_weight="1"
-                      android:text="نسخ الرابط"
-                      android:backgroundTint="#333333"
-                      android:textColor="#FFFFFF"/>
-              </LinearLayout>
-
-              <WebView
-                  android:id="@+id/webView"
+              <!-- قائمة البرامج والحلقات -->
+              <androidx.recyclerview.widget.RecyclerView
+                  android:id="@+id/recyclerPrograms"
                   android:layout_width="match_parent"
-                  android:layout_height="match_parent" />
+                  android:layout_height="match_parent"
+                  android:paddingHorizontal="12dp" />
 
           </LinearLayout>
+          EOF
+
+          cat << 'EOF' > app/src/main/res/layout/item_program.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+              android:layout_width="match_parent"
+              android:layout_height="wrap_content"
+              android:orientation="vertical"
+              android:background="#161B22"
+              android:padding="14dp"
+              android:layout_marginBottom="8dp"
+              android:focusable="true"
+              android:clickable="true">
+
+              <TextView
+                  android:id="@+id/tvProgramTitle"
+                  android:layout_width="match_parent"
+                  android:layout_height="wrap_content"
+                  android:text="عنوان البرنامج أو الحلقة"
+                  android:textColor="#F0F6FC"
+                  android:textSize="16sp"
+                  android:textStyle="bold" />
+
+              <TextView
+                  android:id="@+id/tvProgramMeta"
+                  android:layout_width="match_parent"
+                  android:layout_height="wrap_content"
+                  android:layout_marginTop="4dp"
+                  android:text="الأحدث • اضغط للتشغيل"
+                  android:textColor="#58A6FF"
+                  android:textSize="12sp" />
+          </LinearLayout>
+          EOF
+
+          cat << 'EOF' > app/src/main/res/layout/activity_settings.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+              android:layout_width="match_parent"
+              android:layout_height="match_parent"
+              android:orientation="vertical"
+              android:background="#0D1117">
+
+              <LinearLayout
+                  android:layout_width="match_parent"
+                  android:layout_height="wrap_content"
+                  android:orientation="horizontal"
+                  android:padding="12dp"
+                  android:background="#161B22"
+                  android:gravity="center_vertical">
+
+                  <TextView
+                      android:layout_width="0dp"
+                      android:layout_height="wrap_content"
+                      android:layout_weight="1"
+                      android:text="إعدادات الحسابات (الجزيرة 360)"
+                      android:textColor="#FFFFFF"
+                      android:textSize="16sp"
+                      android:textStyle="bold" />
+
+                  <Button
+                      android:id="@+id/btnDoneLogin"
+                      android:layout_width="wrap_content"
+                      android:layout_height="wrap_content"
+                      android:text="حفظ ورجوع"
+                      android:backgroundTint="#238636"
+                      android:textColor="#FFFFFF" />
+              </LinearLayout>
+
+              <TextView
+                  android:layout_width="match_parent"
+                  android:layout_height="wrap_content"
+                  android:padding="10dp"
+                  android:text="سجّل الدخول بحسابك في الجزيرة 360 أدناه، ثم اضغط (حفظ ورجوع). ستُحفظ الجلسة تلقائياً."
+                  android:textColor="#8B949E"
+                  android:textSize="13sp" />
+
+              <WebView
+                  android:id="@+id/loginWebView"
+                  android:layout_width="match_parent"
+                  android:layout_height="match_parent" />
+          </LinearLayout>
+          EOF
+
+          cat << 'EOF' > app/src/main/res/layout/activity_player.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+              xmlns:app="http://schemas.android.com/apk/res-auto"
+              android:layout_width="match_parent"
+              android:layout_height="match_parent"
+              android:background="#000000">
+
+              <androidx.media3.ui.PlayerView
+                  android:id="@+id/playerView"
+                  android:layout_width="match_parent"
+                  android:layout_height="match_parent"
+                  app:show_buffering="when_playing"
+                  app:use_controller="true" />
+
+              <TextView
+                  android:id="@+id/tvExtracting"
+                  android:layout_width="wrap_content"
+                  android:layout_height="wrap_content"
+                  android:layout_gravity="center"
+                  android:background="#AA000000"
+                  android:padding="16dp"
+                  android:text="جاري جلب البث المباشر للحلقة..."
+                  android:textColor="#FFFFFF"
+                  android:textSize="16sp" />
+          </FrameLayout>
+          EOF
+
+          cat << 'EOF' > app/src/main/java/com/catchup/app/ProgramItem.kt
+          package com.catchup.app
+
+          data class ProgramItem(
+              val title: String,
+              val pageUrl: String,
+              val channelName: String,
+              val orderIndex: Int
+          )
+          EOF
+
+          cat << 'EOF' > app/src/main/java/com/catchup/app/ProgramAdapter.kt
+          package com.catchup.app
+
+          import android.view.LayoutInflater
+          import android.view.View
+          import android.view.ViewGroup
+          import android.widget.TextView
+          import androidx.recyclerview.widget.RecyclerView
+
+          class ProgramAdapter(
+              private val items: List<ProgramItem>,
+              private val onClick: (ProgramItem) -> Unit
+          ) : RecyclerView.Adapter<ProgramAdapter.ViewHolder>() {
+
+              class ViewHolder(view: View) : RecyclerView.ViewHolder(view) {
+                  val tvTitle: TextView = view.findViewById(R.id.tvProgramTitle)
+                  val tvMeta: TextView = view.findViewById(R.id.tvProgramMeta)
+              }
+
+              override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
+                  val view = LayoutInflater.from(parent.context)
+                      .inflate(R.layout.item_program, parent, false)
+                  return ViewHolder(view)
+              }
+
+              override fun onBindViewHolder(holder: ViewHolder, position: Int) {
+                  val item = items[position]
+                  holder.tvTitle.text = item.title
+                  holder.tvMeta.text = "${item.channelName} • الترتيب #${position + 1} (الأحدث)"
+                  holder.itemView.setOnClickListener { onClick(item) }
+              }
+
+              override fun getItemCount() = items.size
+          }
           EOF
 
           cat << 'EOF' > app/src/main/java/com/catchup/app/MainActivity.kt
           package com.catchup.app
 
-          import android.annotation.SuppressLint
-          import android.content.ClipData
-          import android.content.ClipboardManager
-          import android.content.Context
           import android.content.Intent
-          import android.net.Uri
           import android.os.Bundle
           import android.view.View
-          import android.webkit.*
+          import android.webkit.CookieManager
           import android.widget.Button
-          import android.widget.LinearLayout
+          import android.widget.ProgressBar
+          import android.widget.TextView
           import android.widget.Toast
-          import androidx.activity.OnBackPressedCallback
           import androidx.appcompat.app.AppCompatActivity
+          import androidx.recyclerview.widget.LinearLayoutManager
+          import androidx.recyclerview.widget.RecyclerView
+          import kotlinx.coroutines.*
+          import org.jsoup.Jsoup
 
           class MainActivity : AppCompatActivity() {
 
-              private lateinit var webView: WebView
-              private lateinit var streamBar: LinearLayout
-              private var detectedStreamUrl: String? = null
+              private lateinit var recyclerPrograms: RecyclerView
+              private lateinit var progressBar: ProgressBar
+              private lateinit var tvStatus: TextView
+              private val scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
 
-              @SuppressLint("SetJavaScriptEnabled")
               override fun onCreate(savedInstanceState: Bundle?) {
                   super.onCreate(savedInstanceState)
                   setContentView(R.layout.activity_main)
 
-                  webView = findViewById(R.id.webView)
-                  streamBar = findViewById(R.id.streamBar)
-                  val btnPlayExternal: Button = findViewById(R.id.btnPlayExternal)
-                  val btnCopyUrl: Button = findViewById(R.id.btnCopyUrl)
-                  val btn2M: Button = findViewById(R.id.btn2M)
-                  val btnAJ360: Button = findViewById(R.id.btnAJ360)
+                  recyclerPrograms = findViewById(R.id.recyclerPrograms)
+                  progressBar = findViewById(R.id.progressBar)
+                  tvStatus = findViewById(R.id.tvStatus)
 
-                  setupWebView()
+                  val btnSettings: Button = findViewById(R.id.btnSettings)
+                  val btn2M: Button = findViewById(R.id.btnChannel2M)
+                  val btnAJ360: Button = findViewById(R.id.btnChannelAJ360)
 
-                  webView.loadUrl("https://2m.ma/ar/replay")
+                  recyclerPrograms.layoutManager = LinearLayoutManager(this)
+
+                  btnSettings.setOnClickListener {
+                      startActivity(Intent(this, SettingsActivity::class.java))
+                  }
 
                   btn2M.setOnClickListener {
-                      resetStreamBar()
-                      webView.loadUrl("https://2m.ma/ar/replay")
+                      loadPrograms("2M", "https://2m.ma/ar/replay")
                   }
 
                   btnAJ360.setOnClickListener {
-                      resetStreamBar()
-                      webView.loadUrl("https://www.aljazeera360.com/")
+                      loadPrograms("الجزيرة 360", "https://www.aljazeera360.com/")
                   }
 
-                  btnPlayExternal.setOnClickListener {
-                      detectedStreamUrl?.let { url ->
-                          val intent = Intent(Intent.ACTION_VIEW).apply {
-                              setDataAndType(Uri.parse(url), "video/*")
+                  // تحميل قناة 2M افتراضياً عند الفتح
+                  loadPrograms("2M", "https://2m.ma/ar/replay")
+              }
+
+              private fun loadPrograms(channel: String, url: String) {
+                  progressBar.visibility = View.VISIBLE
+                  tvStatus.text = "جاري جلب أحدث برامج $channel..."
+                  recyclerPrograms.adapter = null
+
+                  scope.launch {
+                      val list = withContext(Dispatchers.IO) {
+                          fetchProgramsFromWeb(channel, url)
+                      }
+                      progressBar.visibility = View.GONE
+                      if (list.isEmpty()) {
+                          tvStatus.text = "لم يتم العثور على حلقات مباشرة. تأكد من تسجيل الدخول في الإعدادات للجزيرة 360."
+                      } else {
+                          tvStatus.text = "برامج $channel (${list.size} برنامج - من الأحدث للأقدم)"
+                          recyclerPrograms.adapter = ProgramAdapter(list) { selected ->
+                              val intent = Intent(this@MainActivity, PlayerActivity::class.java).apply {
+                                  putExtra("PAGE_URL", selected.pageUrl)
+                                  putExtra("TITLE", selected.title)
+                              }
+                              startActivity(intent)
                           }
-                          startActivity(Intent.createChooser(intent, "اختر مشغل الفيديو أو تطبيق البث"))
                       }
                   }
+              }
 
-                  btnCopyUrl.setOnClickListener {
-                      detectedStreamUrl?.let { url ->
-                          val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                          val clip = ClipData.newPlainText("Stream URL", url)
-                          clipboard.setPrimaryClip(clip)
-                          Toast.makeText(this, "تم نسخ رابط الفيديو!", Toast.LENGTH_SHORT).show()
-                      }
-                  }
+              private fun fetchProgramsFromWeb(channel: String, url: String): List<ProgramItem> {
+                  val results = mutableListOf<ProgramItem>()
+                  val seenUrls = mutableSetOf<String>()
+                  try {
+                      val cookies = CookieManager.getInstance().getCookie(url) ?: ""
+                      val doc = Jsoup.connect(url)
+                          .userAgent("Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36")
+                          .header("Cookie", cookies)
+                          .timeout(15000)
+                          .get()
 
-                  onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
-                      override fun handleOnBackPressed() {
-                          if (webView.canGoBack()) {
-                              webView.goBack()
+                      val links = doc.select("a[href]")
+                      var index = 0
+                      for (link in links) {
+                          val href = link.absUrl("href")
+                          var title = link.text().trim()
+                          if (title.isEmpty()) {
+                              title = link.attr("title").trim()
+                          }
+
+                          val isRelevant = if (channel == "2M") {
+                              href.contains("2m.ma") && (href.contains("/replay/") || href.contains("/news/") || href.contains("/episode/"))
                           } else {
-                              finish()
+                              href.contains("aljazeera360.com") && (href.contains("/program/") || href.contains("/episode/") || href.contains("/watch/") || href.contains("/video/"))
+                          }
+
+                          if (isRelevant && title.length > 4 && !seenUrls.contains(href)) {
+                              seenUrls.add(href)
+                              results.add(ProgramItem(title, href, channel, index++))
                           }
                       }
-                  })
+                  } catch (e: Exception) {
+                      e.printStackTrace()
+                  }
+                  return results
               }
 
-              private fun resetStreamBar() {
-                  detectedStreamUrl = null
-                  streamBar.visibility = View.GONE
+              override fun onDestroy() {
+                  super.onDestroy()
+                  scope.cancel()
               }
+          }
+          EOF
+
+          cat << 'EOF' > app/src/main/java/com/catchup/app/SettingsActivity.kt
+          package com.catchup.app
+
+          import android.annotation.SuppressLint
+          import android.os.Bundle
+          import android.webkit.CookieManager
+          import android.webkit.WebView
+          import android.webkit.WebViewClient
+          import android.widget.Button
+          import android.widget.Toast
+          import androidx.appcompat.app.AppCompatActivity
+
+          class SettingsActivity : AppCompatActivity() {
 
               @SuppressLint("SetJavaScriptEnabled")
-              private fun setupWebView() {
+              override fun onCreate(savedInstanceState: Bundle?) {
+                  super.onCreate(savedInstanceState)
+                  setContentView(R.layout.activity_settings)
+
+                  val webView: WebView = findViewById(R.id.loginWebView)
+                  val btnDone: Button = findViewById(R.id.btnDoneLogin)
+
                   val settings = webView.settings
                   settings.javaScriptEnabled = true
                   settings.domStorageEnabled = true
-                  settings.databaseEnabled = true
-                  settings.mediaPlaybackRequiresUserGesture = false
                   settings.userAgentString = "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36"
 
                   val cookieManager = CookieManager.getInstance()
@@ -290,34 +544,130 @@ jobs:
                           super.onPageFinished(view, url)
                           CookieManager.getInstance().flush()
                       }
+                  }
 
-                      override fun shouldInterceptRequest(
-                          view: WebView?,
-                          request: WebResourceRequest?
-                      ): WebResourceResponse? {
-                          val url = request?.url.toString()
-                          if ((url.contains(".m3u8") || url.contains(".mp4")) &&
-                              !url.contains("ads") && !url.contains("doubleclick") && !url.contains("imasdk")
-                          ) {
-                              runOnUiThread {
-                                  if (detectedStreamUrl != url) {
-                                      detectedStreamUrl = url
-                                      streamBar.visibility = View.VISIBLE
-                                      Toast.makeText(this@MainActivity, "تم التقاط رابط الحلقة!", Toast.LENGTH_SHORT).show()
-                                  }
-                              }
-                          }
-                          return super.shouldInterceptRequest(view, request)
-                      }
+                  webView.loadUrl("https://www.aljazeera360.com/")
+
+                  btnDone.setOnClickListener {
+                      CookieManager.getInstance().flush()
+                      Toast.makeText(this, "تم حفظ جلسة الدخول بنجاح!", Toast.LENGTH_SHORT).show()
+                      finish()
                   }
               }
           }
           EOF
 
-      - name: Commit and push generated files
+          cat << 'EOF' > app/src/main/java/com/catchup/app/PlayerActivity.kt
+          package com.catchup.app
+
+          import android.annotation.SuppressLint
+          import android.net.Uri
+          import android.os.Bundle
+          import android.view.View
+          import android.webkit.*
+          import android.widget.TextView
+          import android.widget.Toast
+          import androidx.appcompat.app.AppCompatActivity
+          import androidx.media3.common.MediaItem
+          import androidx.media3.exoplayer.ExoPlayer
+          import androidx.media3.ui.PlayerView
+
+          class PlayerActivity : AppCompatActivity() {
+
+              private var player: ExoPlayer? = null
+              private lateinit var playerView: PlayerView
+              private lateinit var tvExtracting: TextView
+              private var hiddenWebView: WebView? = null
+              private var isStreamStarted = false
+
+              @SuppressLint("SetJavaScriptEnabled")
+              override fun onCreate(savedInstanceState: Bundle?) {
+                  super.onCreate(savedInstanceState)
+                  setContentView(R.layout.activity_player)
+
+                  playerView = findViewById(R.id.playerView)
+                  tvExtracting = findViewById(R.id.tvExtracting)
+
+                  val pageUrl = intent.getStringExtra("PAGE_URL") ?: ""
+                  if (pageUrl.isEmpty()) {
+                      finish()
+                      return
+                  }
+
+                  // إذا كان الرابط مباشراً بالفعل
+                  if (pageUrl.contains(".m3u8") || pageUrl.contains(".mp4")) {
+                      startExoPlayer(pageUrl)
+                  } else {
+                      extractStreamFromPage(pageUrl)
+                  }
+              }
+
+              @SuppressLint("SetJavaScriptEnabled")
+              private fun extractStreamFromPage(pageUrl: String) {
+                  hiddenWebView = WebView(this).apply {
+                      settings.javaScriptEnabled = true
+                      settings.domStorageEnabled = true
+                      settings.mediaPlaybackRequiresUserGesture = false
+                      settings.userAgentString = "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36"
+
+                      val cookieManager = CookieManager.getInstance()
+                      cookieManager.setAcceptCookie(true)
+                      cookieManager.setAcceptThirdPartyCookies(this, true)
+
+                      webViewClient = object : WebViewClient() {
+                          override fun shouldInterceptRequest(
+                              view: WebView?,
+                              request: WebResourceRequest?
+                          ): WebResourceResponse? {
+                              val url = request?.url.toString()
+                              if (!isStreamStarted && (url.contains(".m3u8") || url.contains(".mp4")) &&
+                                  !url.contains("ads") && !url.contains("doubleclick") && !url.contains("imasdk")
+                              ) {
+                                  isStreamStarted = true
+                                  runOnUiThread {
+                                      startExoPlayer(url)
+                                  }
+                              }
+                              return super.shouldInterceptRequest(view, request)
+                          }
+                      }
+                      loadUrl(pageUrl)
+                  }
+              }
+
+              private fun startExoPlayer(streamUrl: String) {
+                  tvExtracting.visibility = View.GONE
+                  hiddenWebView?.stopLoading()
+                  hiddenWebView?.destroy()
+                  hiddenWebView = null
+
+                  player = ExoPlayer.Builder(this).build().also { exo ->
+                      playerView.player = exo
+                      val mediaItem = MediaItem.fromUri(Uri.parse(streamUrl))
+                      exo.setMediaItem(mediaItem)
+                      exo.prepare()
+                      exo.playWhenReady = true
+                  }
+              }
+
+              override fun onStop() {
+                  super.onStop()
+                  player?.release()
+                  player = null
+              }
+
+              override fun onDestroy() {
+                  super.onDestroy()
+                  hiddenWebView?.destroy()
+                  player?.release()
+              }
+          }
+          EOF
+
+      - name: Commit and push IPTV CatchUp v2
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add .
-          git commit -m "Add CatchUp project files" || exit 0
+          git commit -m "Upgrade to Native IPTV CatchUp UI with ExoPlayer and Settings" || exit 0
           git push
