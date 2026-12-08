@@ -1,4 +1,4 @@
-name: Setup CatchUp IPTV Pro
+name: Setup CatchUp Pro Multi-Page
 
 on:
   workflow_dispatch:
@@ -13,10 +13,13 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Generate IPTV CatchUp Project
+      - name: Generate CatchUp v3 Project
         run: |
+          rm -rf app/src/main/java/com/catchup/app app/src/main/res/layout app/src/main/res/menu app/src/main/res/drawable
           mkdir -p app/src/main/java/com/catchup/app
           mkdir -p app/src/main/res/layout
+          mkdir -p app/src/main/res/menu
+          mkdir -p app/src/main/res/drawable
 
           cat << 'EOF' > gradle.properties
           org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8
@@ -64,8 +67,8 @@ jobs:
                   applicationId = "com.catchup.app"
                   minSdk = 24
                   targetSdk = 34
-                  versionCode = 2
-                  versionName = "2.0"
+                  versionCode = 3
+                  versionName = "3.0"
               }
 
               buildTypes {
@@ -90,9 +93,8 @@ jobs:
               implementation("androidx.core:core-ktx:1.13.1")
               implementation("androidx.appcompat:appcompat:1.6.1")
               implementation("com.google.android.material:material:1.12.0")
+              implementation("androidx.constraintlayout:constraintlayout:2.1.4")
               implementation("androidx.recyclerview:recyclerview:1.3.2")
-              implementation("org.jsoup:jsoup:1.17.2")
-              implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.0")
               implementation("androidx.media3:media3-exoplayer:1.3.1")
               implementation("androidx.media3:media3-exoplayer-hls:1.3.1")
               implementation("androidx.media3:media3-ui:1.3.1")
@@ -108,10 +110,10 @@ jobs:
 
               <application
                   android:allowBackup="true"
-                  android:label="IPTV CatchUp"
+                  android:label="CatchUp Studio"
                   android:supportsRtl="true"
                   android:usesCleartextTraffic="true"
-                  android:theme="@style/Theme.MaterialComponents.DayNight.NoActionBar">
+                  android:theme="@style/Theme.Material3.Dark.NoActionBar">
 
                   <activity
                       android:name=".MainActivity"
@@ -124,7 +126,7 @@ jobs:
                   </activity>
 
                   <activity
-                      android:name=".SettingsActivity"
+                      android:name=".LoginActivity"
                       android:exported="false" />
 
                   <activity
@@ -137,121 +139,413 @@ jobs:
           </manifest>
           EOF
 
+          cat << 'EOF' > app/src/main/res/drawable/bg_card_dark.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <shape xmlns:android="http://schemas.android.com/apk/res/android">
+              <solid android:color="#161B22" />
+              <stroke android:width="1dp" android:color="#30363D" />
+              <corners android:radius="14dp" />
+          </shape>
+          EOF
+
+          cat << 'EOF' > app/src/main/res/drawable/bg_badge_blue.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <shape xmlns:android="http://schemas.android.com/apk/res/android">
+              <solid android:color="#1F6FEB" />
+              <corners android:radius="8dp" />
+          </shape>
+          EOF
+
+          cat << 'EOF' > app/src/main/res/drawable/bg_badge_green.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <shape xmlns:android="http://schemas.android.com/apk/res/android">
+              <solid android:color="#238636" />
+              <corners android:radius="8dp" />
+          </shape>
+          EOF
+
+          cat << 'EOF' > app/src/main/res/menu/bottom_nav_menu.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <menu xmlns:android="http://schemas.android.com/apk/res/android">
+              <item
+                  android:id="@+id/nav_home"
+                  android:icon="@android:drawable/ic_menu_compass"
+                  android:title="الرئيسية" />
+              <item
+                  android:id="@+id/nav_episodes"
+                  android:icon="@android:drawable/ic_media_play"
+                  android:title="البرامج" />
+              <item
+                  android:id="@+id/nav_settings"
+                  android:icon="@android:drawable/ic_menu_preferences"
+                  android:title="الإعدادات" />
+          </menu>
+          EOF
+
           cat << 'EOF' > app/src/main/res/layout/activity_main.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <androidx.coordinatorlayout.widget.CoordinatorLayout
+              xmlns:android="http://schemas.android.com/apk/res/android"
+              xmlns:app="http://schemas.android.com/apk/res/android"
+              android:layout_width="match_parent"
+              android:layout_height="match_parent"
+              android:background="#0D1117">
+
+              <LinearLayout
+                  android:layout_width="match_parent"
+                  android:layout_height="match_parent"
+                  android:orientation="vertical"
+                  android:paddingBottom="72dp">
+
+                  <!-- شريط علوي نظيف بلا تداخل -->
+                  <LinearLayout
+                      android:layout_width="match_parent"
+                      android:layout_height="56dp"
+                      android:background="#161B22"
+                      android:gravity="center_vertical"
+                      android:orientation="horizontal"
+                      android:paddingHorizontal="16dp">
+
+                      <TextView
+                          android:id="@+id/tvTopTitle"
+                          android:layout_width="0dp"
+                          android:layout_height="wrap_content"
+                          android:layout_weight="1"
+                          android:ellipsize="end"
+                          android:maxLines="1"
+                          android:text="CatchUp Studio"
+                          android:textColor="#F0F6FC"
+                          android:textSize="18sp"
+                          android:textStyle="bold" />
+
+                      <TextView
+                          android:id="@+id/tvActiveChannelBadge"
+                          android:layout_width="wrap_content"
+                          android:layout_height="wrap_content"
+                          android:background="@drawable/bg_badge_green"
+                          android:paddingHorizontal="10dp"
+                          android:paddingVertical="4dp"
+                          android:text="2M"
+                          android:textColor="#FFFFFF"
+                          android:textSize="12sp"
+                          android:textStyle="bold" />
+                  </LinearLayout>
+
+                  <!-- حاوية الصفحات -->
+                  <FrameLayout
+                      android:id="@+id/fragmentContainer"
+                      android:layout_width="match_parent"
+                      android:layout_height="match_parent" />
+              </LinearLayout>
+
+              <com.google.android.material.bottomnavigation.BottomNavigationView
+                  android:id="@+id/bottomNav"
+                  android:layout_width="match_parent"
+                  android:layout_height="72dp"
+                  android:layout_gravity="bottom"
+                  android:background="#161B22"
+                  app:itemIconTint="#8B949E"
+                  app:itemTextColor="#8B949E"
+                  app:menu="@menu/bottom_nav_menu" />
+
+          </androidx.coordinatorlayout.widget.CoordinatorLayout>
+          EOF
+
+          cat << 'EOF' > app/src/main/res/layout/fragment_home.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+              android:layout_width="match_parent"
+              android:layout_height="match_parent"
+              android:padding="16dp">
+
+              <LinearLayout
+                  android:layout_width="match_parent"
+                  android:layout_height="wrap_content"
+                  android:orientation="vertical">
+
+                  <TextView
+                      android:layout_width="match_parent"
+                      android:layout_height="wrap_content"
+                      android:text="اختر المنصة"
+                      android:textColor="#F0F6FC"
+                      android:textSize="20sp"
+                      android:textStyle="bold"
+                      android:layout_marginBottom="12dp" />
+
+                  <!-- بطاقة قناة 2M -->
+                  <LinearLayout
+                      android:id="@+id/card2M"
+                      android:layout_width="match_parent"
+                      android:layout_height="wrap_content"
+                      android:background="@drawable/bg_card_dark"
+                      android:clickable="true"
+                      android:focusable="true"
+                      android:orientation="vertical"
+                      android:padding="16dp"
+                      android:layout_marginBottom="12dp">
+
+                      <TextView
+                          android:layout_width="wrap_content"
+                          android:layout_height="wrap_content"
+                          android:background="@drawable/bg_badge_green"
+                          android:paddingHorizontal="8dp"
+                          android:paddingVertical="3dp"
+                          android:text="المغرب • REPLAY"
+                          android:textColor="#FFFFFF"
+                          android:textSize="11sp"
+                          android:textStyle="bold" />
+
+                      <TextView
+                          android:layout_width="match_parent"
+                          android:layout_height="wrap_content"
+                          android:layout_marginTop="8dp"
+                          android:text="قناة 2M (دوزيم)"
+                          android:textColor="#F0F6FC"
+                          android:textSize="18sp"
+                          android:textStyle="bold" />
+
+                      <TextView
+                          android:layout_width="match_parent"
+                          android:layout_height="wrap_content"
+                          android:layout_marginTop="4dp"
+                          android:text="استعراض البرامج والنشرات والحلقات من الأحدث للأقدم مع استخراج البث"
+                          android:textColor="#8B949E"
+                          android:textSize="13sp" />
+                  </LinearLayout>
+
+                  <!-- بطاقة الجزيرة 360 -->
+                  <LinearLayout
+                      android:id="@+id/cardAJ360"
+                      android:layout_width="match_parent"
+                      android:layout_height="wrap_content"
+                      android:background="@drawable/bg_card_dark"
+                      android:clickable="true"
+                      android:focusable="true"
+                      android:orientation="vertical"
+                      android:padding="16dp"
+                      android:layout_marginBottom="16dp">
+
+                      <TextView
+                          android:layout_width="wrap_content"
+                          android:layout_height="wrap_content"
+                          android:background="@drawable/bg_badge_blue"
+                          android:paddingHorizontal="8dp"
+                          android:paddingVertical="3dp"
+                          android:text="AL JAZEERA 360 • ACCOUNT"
+                          android:textColor="#FFFFFF"
+                          android:textSize="11sp"
+                          android:textStyle="bold" />
+
+                      <TextView
+                          android:layout_width="match_parent"
+                          android:layout_height="wrap_content"
+                          android:layout_marginTop="8dp"
+                          android:text="الجزيرة 360"
+                          android:textColor="#F0F6FC"
+                          android:textSize="18sp"
+                          android:textStyle="bold" />
+
+                      <TextView
+                          android:id="@+id/tvAccountStatus"
+                          android:layout_width="match_parent"
+                          android:layout_height="wrap_content"
+                          android:layout_marginTop="4dp"
+                          android:text="حالة الحساب: جاري التحقق من الجلسة..."
+                          android:textColor="#58A6FF"
+                          android:textSize="13sp" />
+                  </LinearLayout>
+
+                  <TextView
+                      android:layout_width="match_parent"
+                      android:layout_height="wrap_content"
+                      android:text="آخر الحلقات التي فتحتها"
+                      android:textColor="#F0F6FC"
+                      android:textSize="17sp"
+                      android:textStyle="bold"
+                      android:layout_marginBottom="8dp" />
+
+                  <androidx.recyclerview.widget.RecyclerView
+                      android:id="@+id/recyclerRecent"
+                      android:layout_width="match_parent"
+                      android:layout_height="wrap_content"
+                      android:nestedScrollingEnabled="false" />
+
+              </LinearLayout>
+          </ScrollView>
+          EOF
+
+          cat << 'EOF' > app/src/main/res/layout/fragment_episodes.xml
           <?xml version="1.0" encoding="utf-8"?>
           <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
               android:layout_width="match_parent"
               android:layout_height="match_parent"
               android:orientation="vertical"
-              android:background="#0D1117">
+              android:padding="12dp">
 
-              <!-- شريط علوي بنمط IPTV -->
-              <LinearLayout
-                  android:layout_width="match_parent"
-                  android:layout_height="60dp"
-                  android:orientation="horizontal"
-                  android:gravity="center_vertical"
-                  android:paddingHorizontal="16dp"
-                  android:background="#161B22">
-
-                  <TextView
-                      android:layout_width="0dp"
-                      android:layout_height="wrap_content"
-                      android:layout_weight="1"
-                      android:text="IPTV CATCH-UP"
-                      android:textColor="#58A6FF"
-                      android:textSize="20sp"
-                      android:textStyle="bold" />
-
-                  <Button
-                      android:id="@+id/btnSettings"
-                      android:layout_width="wrap_content"
-                      android:layout_height="40dp"
-                      android:text="⚙ الإعدادات"
-                      android:backgroundTint="#21262D"
-                      android:textColor="#FFFFFF" />
-              </LinearLayout>
-
-              <!-- اختيار القناة -->
+              <!-- مبدل القناة داخل صفحة البرامج -->
               <LinearLayout
                   android:layout_width="match_parent"
                   android:layout_height="wrap_content"
                   android:orientation="horizontal"
-                  android:padding="12dp">
+                  android:layout_marginBottom="10dp">
 
                   <Button
-                      android:id="@+id/btnChannel2M"
+                      android:id="@+id/btnSwitch2M"
                       android:layout_width="0dp"
-                      android:layout_height="56dp"
+                      android:layout_height="44dp"
                       android:layout_weight="1"
-                      android:text="📺 قناة 2M (دوزيم)"
-                      android:textSize="15sp"
+                      android:text="2M"
                       android:backgroundTint="#238636"
                       android:textColor="#FFFFFF"
                       android:layout_marginEnd="6dp" />
 
                   <Button
-                      android:id="@+id/btnChannelAJ360"
+                      android:id="@+id/btnSwitchAJ"
                       android:layout_width="0dp"
-                      android:layout_height="56dp"
+                      android:layout_height="44dp"
                       android:layout_weight="1"
-                      android:text="📺 الجزيرة 360"
-                      android:textSize="15sp"
+                      android:text="الجزيرة 360"
                       android:backgroundTint="#1F6FEB"
                       android:textColor="#FFFFFF"
                       android:layout_marginStart="6dp" />
               </LinearLayout>
 
-              <TextView
-                  android:id="@+id/tvStatus"
+              <LinearLayout
                   android:layout_width="match_parent"
                   android:layout_height="wrap_content"
-                  android:paddingHorizontal="16dp"
-                  android:paddingBottom="8dp"
-                  android:text="اختر قناة لعرض البرامج (الأحدث أولاً)"
-                  android:textColor="#8B949E"
-                  android:textSize="14sp" />
+                  android:orientation="horizontal"
+                  android:gravity="center_vertical"
+                  android:layout_marginBottom="8dp">
+
+                  <TextView
+                      android:id="@+id/tvEpisodesHeader"
+                      android:layout_width="0dp"
+                      android:layout_height="wrap_content"
+                      android:layout_weight="1"
+                      android:text="الأحدث إلى الأقدم"
+                      android:textColor="#8B949E"
+                      android:textSize="13sp" />
+
+                  <Button
+                      android:id="@+id/btnOpenInteractive"
+                      android:layout_width="wrap_content"
+                      android:layout_height="36dp"
+                      android:text="تصفح مباشر / التقاط"
+                      android:textSize="12sp"
+                      android:backgroundTint="#21262D"
+                      android:textColor="#58A6FF" />
+              </LinearLayout>
 
               <ProgressBar
-                  android:id="@+id/progressBar"
+                  android:id="@+id/progressEpisodes"
                   android:layout_width="wrap_content"
                   android:layout_height="wrap_content"
                   android:layout_gravity="center"
                   android:visibility="gone" />
 
-              <!-- قائمة البرامج والحلقات -->
               <androidx.recyclerview.widget.RecyclerView
-                  android:id="@+id/recyclerPrograms"
+                  android:id="@+id/recyclerEpisodes"
+                  android:layout_width="match_parent"
+                  android:layout_height="0dp"
+                  android:layout_weight="1" />
+
+              <!-- وضع التصفح المباشر والتقاط الروابط داخل نفس القسم عند الحاجة -->
+              <WebView
+                  android:id="@+id/liveExtractorWebView"
                   android:layout_width="match_parent"
                   android:layout_height="match_parent"
-                  android:paddingHorizontal="12dp" />
+                  android:visibility="gone" />
 
           </LinearLayout>
           EOF
 
-          cat << 'EOF' > app/src/main/res/layout/item_program.xml
+          cat << 'EOF' > app/src/main/res/layout/fragment_settings.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+              android:layout_width="match_parent"
+              android:layout_height="match_parent"
+              android:orientation="vertical"
+              android:padding="16dp">
+
+              <TextView
+                  android:layout_width="match_parent"
+                  android:layout_height="wrap_content"
+                  android:text="الإعدادات والحسابات"
+                  android:textColor="#F0F6FC"
+                  android:textSize="20sp"
+                  android:textStyle="bold"
+                  android:layout_marginBottom="14dp" />
+
+              <LinearLayout
+                  android:layout_width="match_parent"
+                  android:layout_height="wrap_content"
+                  android:background="@drawable/bg_card_dark"
+                  android:orientation="vertical"
+                  android:padding="16dp"
+                  android:layout_marginBottom="14dp">
+
+                  <TextView
+                      android:layout_width="match_parent"
+                      android:layout_height="wrap_content"
+                      android:text="حساب الجزيرة 360"
+                      android:textColor="#58A6FF"
+                      android:textSize="16sp"
+                      android:textStyle="bold" />
+
+                  <TextView
+                      android:id="@+id/tvCookieInfo"
+                      android:layout_width="match_parent"
+                      android:layout_height="wrap_content"
+                      android:layout_marginTop="6dp"
+                      android:text="يتم حفظ جلسة تسجيل الدخول (Cookies) محلياً لتشغيل محتوى الجزيرة 360."
+                      android:textColor="#8B949E"
+                      android:textSize="13sp" />
+
+                  <Button
+                      android:id="@+id/btnLoginAJ360"
+                      android:layout_width="match_parent"
+                      android:layout_height="48dp"
+                      android:layout_marginTop="12dp"
+                      android:backgroundTint="#1F6FEB"
+                      android:text="تسجيل الدخول / إدارة حساب الجزيرة 360"
+                      android:textColor="#FFFFFF" />
+
+                  <Button
+                      android:id="@+id/btnClearSession"
+                      android:layout_width="match_parent"
+                      android:layout_height="44dp"
+                      android:layout_marginTop="8dp"
+                      android:backgroundTint="#21262D"
+                      android:text="مسح بيانات الجلسة (Cookies)"
+                      android:textColor="#F85149" />
+              </LinearLayout>
+
+          </LinearLayout>
+          EOF
+
+          cat << 'EOF' > app/src/main/res/layout/item_episode_card.xml
           <?xml version="1.0" encoding="utf-8"?>
           <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
               android:layout_width="match_parent"
               android:layout_height="wrap_content"
-              android:orientation="vertical"
-              android:background="#161B22"
-              android:padding="14dp"
-              android:layout_marginBottom="8dp"
+              android:layout_marginBottom="10dp"
+              android:background="@drawable/bg_card_dark"
+              android:clickable="true"
               android:focusable="true"
-              android:clickable="true">
+              android:orientation="vertical"
+              android:padding="14dp">
 
               <TextView
-                  android:id="@+id/tvProgramTitle"
+                  android:id="@+id/tvEpisodeTitle"
                   android:layout_width="match_parent"
                   android:layout_height="wrap_content"
-                  android:text="عنوان البرنامج أو الحلقة"
+                  android:text="عنوان الحلقة"
                   android:textColor="#F0F6FC"
-                  android:textSize="16sp"
+                  android:textSize="15sp"
                   android:textStyle="bold" />
 
               <TextView
-                  android:id="@+id/tvProgramMeta"
+                  android:id="@+id/tvEpisodeSub"
                   android:layout_width="match_parent"
                   android:layout_height="wrap_content"
                   android:layout_marginTop="4dp"
@@ -261,50 +555,42 @@ jobs:
           </LinearLayout>
           EOF
 
-          cat << 'EOF' > app/src/main/res/layout/activity_settings.xml
+          cat << 'EOF' > app/src/main/res/layout/activity_login.xml
           <?xml version="1.0" encoding="utf-8"?>
           <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
               android:layout_width="match_parent"
               android:layout_height="match_parent"
-              android:orientation="vertical"
-              android:background="#0D1117">
+              android:background="#0D1117"
+              android:orientation="vertical">
 
               <LinearLayout
                   android:layout_width="match_parent"
-                  android:layout_height="wrap_content"
-                  android:orientation="horizontal"
-                  android:padding="12dp"
+                  android:layout_height="56dp"
                   android:background="#161B22"
-                  android:gravity="center_vertical">
+                  android:gravity="center_vertical"
+                  android:orientation="horizontal"
+                  android:paddingHorizontal="12dp">
 
                   <TextView
                       android:layout_width="0dp"
                       android:layout_height="wrap_content"
                       android:layout_weight="1"
-                      android:text="إعدادات الحسابات (الجزيرة 360)"
-                      android:textColor="#FFFFFF"
+                      android:text="تسجيل الدخول — الجزيرة 360"
+                      android:textColor="#F0F6FC"
                       android:textSize="16sp"
                       android:textStyle="bold" />
 
                   <Button
-                      android:id="@+id/btnDoneLogin"
+                      android:id="@+id/btnSaveSession"
                       android:layout_width="wrap_content"
-                      android:layout_height="wrap_content"
-                      android:text="حفظ ورجوع"
+                      android:layout_height="40dp"
                       android:backgroundTint="#238636"
+                      android:text="حفظ الجلسة"
                       android:textColor="#FFFFFF" />
               </LinearLayout>
 
-              <TextView
-                  android:layout_width="match_parent"
-                  android:layout_height="wrap_content"
-                  android:padding="10dp"
-                  android:text="سجّل الدخول بحسابك في الجزيرة 360 أدناه، ثم اضغط (حفظ ورجوع). ستُحفظ الجلسة تلقائياً."
-                  android:textColor="#8B949E"
-                  android:textSize="13sp" />
-
               <WebView
-                  android:id="@+id/loginWebView"
+                  android:id="@+id/webLogin"
                   android:layout_width="match_parent"
                   android:layout_height="match_parent" />
           </LinearLayout>
@@ -325,31 +611,44 @@ jobs:
                   app:show_buffering="when_playing"
                   app:use_controller="true" />
 
-              <TextView
-                  android:id="@+id/tvExtracting"
+              <LinearLayout
+                  android:id="@+id/layoutExtracting"
                   android:layout_width="wrap_content"
                   android:layout_height="wrap_content"
                   android:layout_gravity="center"
-                  android:background="#AA000000"
-                  android:padding="16dp"
-                  android:text="جاري جلب البث المباشر للحلقة..."
-                  android:textColor="#FFFFFF"
-                  android:textSize="16sp" />
+                  android:background="#CC161B22"
+                  android:gravity="center"
+                  android:orientation="vertical"
+                  android:padding="20dp">
+
+                  <ProgressBar
+                      android:layout_width="wrap_content"
+                      android:layout_height="wrap_content" />
+
+                  <TextView
+                      android:id="@+id/tvPlayerStatus"
+                      android:layout_width="wrap_content"
+                      android:layout_height="wrap_content"
+                      android:layout_marginTop="10dp"
+                      android:text="جاري استخراج رابط الحلقة..."
+                      android:textColor="#F0F6FC"
+                      android:textSize="15sp" />
+              </LinearLayout>
           </FrameLayout>
           EOF
 
-          cat << 'EOF' > app/src/main/java/com/catchup/app/ProgramItem.kt
+          cat << 'EOF' > app/src/main/java/com/catchup/app/Models.kt
           package com.catchup.app
 
-          data class ProgramItem(
+          data class EpisodeItem(
               val title: String,
-              val pageUrl: String,
-              val channelName: String,
-              val orderIndex: Int
+              val url: String,
+              val channel: String,
+              val rank: Int
           )
           EOF
 
-          cat << 'EOF' > app/src/main/java/com/catchup/app/ProgramAdapter.kt
+          cat << 'EOF' > app/src/main/java/com/catchup/app/EpisodeAdapter.kt
           package com.catchup.app
 
           import android.view.LayoutInflater
@@ -358,26 +657,26 @@ jobs:
           import android.widget.TextView
           import androidx.recyclerview.widget.RecyclerView
 
-          class ProgramAdapter(
-              private val items: List<ProgramItem>,
-              private val onClick: (ProgramItem) -> Unit
-          ) : RecyclerView.Adapter<ProgramAdapter.ViewHolder>() {
+          class EpisodeAdapter(
+              private val items: List<EpisodeItem>,
+              private val onClick: (EpisodeItem) -> Unit
+          ) : RecyclerView.Adapter<EpisodeAdapter.VH>() {
 
-              class ViewHolder(view: View) : RecyclerView.ViewHolder(view) {
-                  val tvTitle: TextView = view.findViewById(R.id.tvProgramTitle)
-                  val tvMeta: TextView = view.findViewById(R.id.tvProgramMeta)
+              class VH(v: View) : RecyclerView.ViewHolder(v) {
+                  val title: TextView = v.findViewById(R.id.tvEpisodeTitle)
+                  val sub: TextView = v.findViewById(R.id.tvEpisodeSub)
               }
 
-              override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
-                  val view = LayoutInflater.from(parent.context)
-                      .inflate(R.layout.item_program, parent, false)
-                  return ViewHolder(view)
+              override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): VH {
+                  val v = LayoutInflater.from(parent.context)
+                      .inflate(R.layout.item_episode_card, parent, false)
+                  return VH(v)
               }
 
-              override fun onBindViewHolder(holder: ViewHolder, position: Int) {
+              override fun onBindViewHolder(holder: VH, position: Int) {
                   val item = items[position]
-                  holder.tvTitle.text = item.title
-                  holder.tvMeta.text = "${item.channelName} • الترتيب #${position + 1} (الأحدث)"
+                  holder.title.text = item.title
+                  holder.sub.text = "${item.channel} • #${position + 1} (الأحدث)"
                   holder.itemView.setOnClickListener { onClick(item) }
               }
 
@@ -385,130 +684,414 @@ jobs:
           }
           EOF
 
-          cat << 'EOF' > app/src/main/java/com/catchup/app/MainActivity.kt
+          cat << 'EOF' > app/src/main/java/com/catchup/app/SessionStore.kt
           package com.catchup.app
 
-          import android.content.Intent
-          import android.os.Bundle
-          import android.view.View
+          import android.content.Context
           import android.webkit.CookieManager
-          import android.widget.Button
-          import android.widget.ProgressBar
-          import android.widget.TextView
-          import android.widget.Toast
-          import androidx.appcompat.app.AppCompatActivity
-          import androidx.recyclerview.widget.LinearLayoutManager
-          import androidx.recyclerview.widget.RecyclerView
-          import kotlinx.coroutines.*
-          import org.jsoup.Jsoup
 
-          class MainActivity : AppCompatActivity() {
+          object SessionStore {
+              private const val PREFS = "catchup_prefs"
+              private const val KEY_CHANNEL = "active_channel"
+              private const val KEY_RECENT = "recent_episodes"
 
-              private lateinit var recyclerPrograms: RecyclerView
-              private lateinit var progressBar: ProgressBar
-              private lateinit var tvStatus: TextView
-              private val scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
-
-              override fun onCreate(savedInstanceState: Bundle?) {
-                  super.onCreate(savedInstanceState)
-                  setContentView(R.layout.activity_main)
-
-                  recyclerPrograms = findViewById(R.id.recyclerPrograms)
-                  progressBar = findViewById(R.id.progressBar)
-                  tvStatus = findViewById(R.id.tvStatus)
-
-                  val btnSettings: Button = findViewById(R.id.btnSettings)
-                  val btn2M: Button = findViewById(R.id.btnChannel2M)
-                  val btnAJ360: Button = findViewById(R.id.btnChannelAJ360)
-
-                  recyclerPrograms.layoutManager = LinearLayoutManager(this)
-
-                  btnSettings.setOnClickListener {
-                      startActivity(Intent(this, SettingsActivity::class.java))
-                  }
-
-                  btn2M.setOnClickListener {
-                      loadPrograms("2M", "https://2m.ma/ar/replay")
-                  }
-
-                  btnAJ360.setOnClickListener {
-                      loadPrograms("الجزيرة 360", "https://www.aljazeera360.com/")
-                  }
-
-                  // تحميل قناة 2M افتراضياً عند الفتح
-                  loadPrograms("2M", "https://2m.ma/ar/replay")
+              fun setActiveChannel(context: Context, channel: String) {
+                  context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                      .edit().putString(KEY_CHANNEL, channel).apply()
               }
 
-              private fun loadPrograms(channel: String, url: String) {
-                  progressBar.visibility = View.VISIBLE
-                  tvStatus.text = "جاري جلب أحدث برامج $channel..."
-                  recyclerPrograms.adapter = null
-
-                  scope.launch {
-                      val list = withContext(Dispatchers.IO) {
-                          fetchProgramsFromWeb(channel, url)
-                      }
-                      progressBar.visibility = View.GONE
-                      if (list.isEmpty()) {
-                          tvStatus.text = "لم يتم العثور على حلقات مباشرة. تأكد من تسجيل الدخول في الإعدادات للجزيرة 360."
-                      } else {
-                          tvStatus.text = "برامج $channel (${list.size} برنامج - من الأحدث للأقدم)"
-                          recyclerPrograms.adapter = ProgramAdapter(list) { selected ->
-                              val intent = Intent(this@MainActivity, PlayerActivity::class.java).apply {
-                                  putExtra("PAGE_URL", selected.pageUrl)
-                                  putExtra("TITLE", selected.title)
-                              }
-                              startActivity(intent)
-                          }
-                      }
-                  }
+              fun getActiveChannel(context: Context): String {
+                  return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                      .getString(KEY_CHANNEL, "2M") ?: "2M"
               }
 
-              private fun fetchProgramsFromWeb(channel: String, url: String): List<ProgramItem> {
-                  val results = mutableListOf<ProgramItem>()
-                  val seenUrls = mutableSetOf<String>()
-                  try {
-                      val cookies = CookieManager.getInstance().getCookie(url) ?: ""
-                      val doc = Jsoup.connect(url)
-                          .userAgent("Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36")
-                          .header("Cookie", cookies)
-                          .timeout(15000)
-                          .get()
-
-                      val links = doc.select("a[href]")
-                      var index = 0
-                      for (link in links) {
-                          val href = link.absUrl("href")
-                          var title = link.text().trim()
-                          if (title.isEmpty()) {
-                              title = link.attr("title").trim()
-                          }
-
-                          val isRelevant = if (channel == "2M") {
-                              href.contains("2m.ma") && (href.contains("/replay/") || href.contains("/news/") || href.contains("/episode/"))
-                          } else {
-                              href.contains("aljazeera360.com") && (href.contains("/program/") || href.contains("/episode/") || href.contains("/watch/") || href.contains("/video/"))
-                          }
-
-                          if (isRelevant && title.length > 4 && !seenUrls.contains(href)) {
-                              seenUrls.add(href)
-                              results.add(ProgramItem(title, href, channel, index++))
-                          }
-                      }
-                  } catch (e: Exception) {
-                      e.printStackTrace()
-                  }
-                  return results
+              fun hasAJ360Cookies(): Boolean {
+                  val c1 = CookieManager.getInstance().getCookie("https://www.aljazeera360.com") ?: ""
+                  val c2 = CookieManager.getInstance().getCookie("https://aljazeera360.com") ?: ""
+                  return c1.isNotBlank() || c2.isNotBlank()
               }
 
-              override fun onDestroy() {
-                  super.onDestroy()
-                  scope.cancel()
+              fun saveRecent(context: Context, title: String, url: String, channel: String) {
+                  val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                  val existing = prefs.getString(KEY_RECENT, "") ?: ""
+                  val entry = "$channel||$title||$url"
+                  val parts = existing.split("##")
+                      .filter { it.isNotBlank() && !it.endsWith("||$url") }
+                      .toMutableList()
+                  parts.add(0, entry)
+                  val trimmed = parts.take(8).joinToString("##")
+                  prefs.edit().putString(KEY_RECENT, trimmed).apply()
+              }
+
+              fun getRecent(context: Context): List<EpisodeItem> {
+                  val raw = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                      .getString(KEY_RECENT, "") ?: ""
+                  if (raw.isBlank()) return emptyList()
+                  return raw.split("##").mapIndexedNotNull { idx, item ->
+                      val p = item.split("||")
+                      if (p.size >= 3) EpisodeItem(p[1], p[2], p[0], idx + 1) else null
+                  }
               }
           }
           EOF
 
-          cat << 'EOF' > app/src/main/java/com/catchup/app/SettingsActivity.kt
+          cat << 'EOF' > app/src/main/java/com/catchup/app/HomeFragment.kt
+          package com.catchup.app
+
+          import android.content.Intent
+          import android.os.Bundle
+          import android.view.LayoutInflater
+          import android.view.View
+          import android.view.ViewGroup
+          import android.widget.LinearLayout
+          import android.widget.TextView
+          import androidx.fragment.app.Fragment
+          import androidx.recyclerview.widget.LinearLayoutManager
+          import androidx.recyclerview.widget.RecyclerView
+
+          class HomeFragment(private val onSelectChannel: (String) -> Unit) : Fragment() {
+
+              private lateinit var tvAccountStatus: TextView
+              private lateinit var recyclerRecent: RecyclerView
+
+              override fun onCreateView(
+                  inflater: LayoutInflater,
+                  container: ViewGroup?,
+                  savedInstanceState: Bundle?
+              ): View {
+                  val v = inflater.inflate(R.layout.fragment_home, container, false)
+                  val card2M: LinearLayout = v.findViewById(R.id.card2M)
+                  val cardAJ360: LinearLayout = v.findViewById(R.id.cardAJ360)
+                  tvAccountStatus = v.findViewById(R.id.tvAccountStatus)
+                  recyclerRecent = v.findViewById(R.id.recyclerRecent)
+
+                  recyclerRecent.layoutManager = LinearLayoutManager(requireContext())
+
+                  card2M.setOnClickListener {
+                      SessionStore.setActiveChannel(requireContext(), "2M")
+                      onSelectChannel("2M")
+                  }
+
+                  cardAJ360.setOnClickListener {
+                      SessionStore.setActiveChannel(requireContext(), "AJ360")
+                      onSelectChannel("AJ360")
+                  }
+
+                  refreshStatus()
+                  return v
+              }
+
+              override fun onResume() {
+                  super.onResume()
+                  refreshStatus()
+              }
+
+              private fun refreshStatus() {
+                  if (!isAdded) return
+                  tvAccountStatus.text = if (SessionStore.hasAJ360Cookies()) {
+                      "حالة الحساب: جلسة الجزيرة 360 نشطة ومحفوظة"
+                  } else {
+                      "حالة الحساب: غير مسجل الدخول بعد (يمكنك الدخول من الإعدادات)"
+                  }
+                  val recent = SessionStore.getRecent(requireContext())
+                  recyclerRecent.adapter = EpisodeAdapter(recent) { ep ->
+                      startActivity(Intent(requireContext(), PlayerActivity::class.java).apply {
+                          putExtra("PAGE_URL", ep.url)
+                          putExtra("TITLE", ep.title)
+                          putExtra("CHANNEL", ep.channel)
+                      })
+                  }
+              }
+          }
+          EOF
+
+          cat << 'EOF' > app/src/main/java/com/catchup/app/EpisodesFragment.kt
+          package com.catchup.app
+
+          import android.annotation.SuppressLint
+          import android.content.Intent
+          import android.os.Bundle
+          import android.os.Handler
+          import android.os.Looper
+          import android.view.LayoutInflater
+          import android.view.View
+          import android.view.ViewGroup
+          import android.webkit.*
+          import android.widget.Button
+          import android.widget.ProgressBar
+          import android.widget.TextView
+          import androidx.fragment.app.Fragment
+          import androidx.recyclerview.widget.LinearLayoutManager
+          import androidx.recyclerview.widget.RecyclerView
+          import org.json.JSONArray
+
+          class EpisodesFragment : Fragment() {
+
+              private lateinit var recycler: RecyclerView
+              private lateinit var progress: ProgressBar
+              private lateinit var tvHeader: TextView
+              private lateinit var liveWebView: WebView
+              private var currentChannel = "2M"
+              private var scraperWebView: WebView? = null
+              private val handler = Handler(Looper.getMainLooper())
+
+              @SuppressLint("SetJavaScriptEnabled")
+              override fun onCreateView(
+                  inflater: LayoutInflater,
+                  container: ViewGroup?,
+                  savedInstanceState: Bundle?
+              ): View {
+                  val v = inflater.inflate(R.layout.fragment_episodes, container, false)
+                  recycler = v.findViewById(R.id.recyclerEpisodes)
+                  progress = v.findViewById(R.id.progressEpisodes)
+                  tvHeader = v.findViewById(R.id.tvEpisodesHeader)
+                  liveWebView = v.findViewById(R.id.liveExtractorWebView)
+
+                  val btn2M: Button = v.findViewById(R.id.btnSwitch2M)
+                  val btnAJ: Button = v.findViewById(R.id.btnSwitchAJ)
+                  val btnInteractive: Button = v.findViewById(R.id.btnOpenInteractive)
+
+                  recycler.layoutManager = LinearLayoutManager(requireContext())
+                  currentChannel = SessionStore.getActiveChannel(requireContext())
+
+                  setupLiveExtractorWebView()
+
+                  btn2M.setOnClickListener {
+                      currentChannel = "2M"
+                      SessionStore.setActiveChannel(requireContext(), "2M")
+                      loadChannelEpisodes("2M")
+                  }
+
+                  btnAJ.setOnClickListener {
+                      currentChannel = "AJ360"
+                      SessionStore.setActiveChannel(requireContext(), "AJ360")
+                      loadChannelEpisodes("AJ360")
+                  }
+
+                  btnInteractive.setOnClickListener {
+                      toggleInteractiveMode()
+                  }
+
+                  loadChannelEpisodes(currentChannel)
+                  return v
+              }
+
+              private fun toggleInteractiveMode() {
+                  if (liveWebView.visibility == View.VISIBLE) {
+                      liveWebView.visibility = View.GONE
+                      recycler.visibility = View.VISIBLE
+                      tvHeader.text = "قائمة البرامج (الأحدث إلى الأقدم)"
+                  } else {
+                      recycler.visibility = View.GONE
+                      liveWebView.visibility = View.VISIBLE
+                      val url = if (currentChannel == "2M") "https://2m.ma/ar/replay" else "https://www.aljazeera360.com/"
+                      tvHeader.text = "تصفح مباشر والتقاط الحلقات — $currentChannel"
+                      liveWebView.loadUrl(url)
+                  }
+              }
+
+              @SuppressLint("SetJavaScriptEnabled")
+              private fun setupLiveExtractorWebView() {
+                  liveWebView.settings.apply {
+                      javaScriptEnabled = true
+                      domStorageEnabled = true
+                      mediaPlaybackRequiresUserGesture = false
+                      userAgentString = "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36"
+                  }
+                  CookieManager.getInstance().setAcceptCookie(true)
+                  CookieManager.getInstance().setAcceptThirdPartyCookies(liveWebView, true)
+
+                  liveWebView.webViewClient = object : WebViewClient() {
+                      override fun shouldInterceptRequest(
+                          view: WebView?,
+                          request: WebResourceRequest?
+                      ): WebResourceResponse? {
+                          val streamUrl = request?.url?.toString() ?: ""
+                          if ((streamUrl.contains(".m3u8") || streamUrl.contains(".mp4")) &&
+                              !streamUrl.contains("ads") && !streamUrl.contains("doubleclick") && !streamUrl.contains("imasdk")
+                          ) {
+                              handler.post {
+                                  if (isAdded) {
+                                      val title = view?.title ?: "حلقة مباشرة"
+                                      SessionStore.saveRecent(requireContext(), title, streamUrl, currentChannel)
+                                      startActivity(Intent(requireContext(), PlayerActivity::class.java).apply {
+                                          putExtra("PAGE_URL", streamUrl)
+                                          putExtra("TITLE", title)
+                                          putExtra("CHANNEL", currentChannel)
+                                      })
+                                  }
+                              }
+                          }
+                          return super.shouldInterceptRequest(view, request)
+                      }
+                  }
+              }
+
+              @SuppressLint("SetJavaScriptEnabled")
+              private fun loadChannelEpisodes(channel: String) {
+                  if (!isAdded) return
+                  liveWebView.visibility = View.GONE
+                  recycler.visibility = View.VISIBLE
+                  progress.visibility = View.VISIBLE
+                  tvHeader.text = "جاري تحميل أحدث حلقات $channel..."
+                  recycler.adapter = null
+
+                  val targetUrl = if (channel == "2M") "https://2m.ma/ar/replay" else "https://www.aljazeera360.com/"
+
+                  scraperWebView?.destroy()
+                  scraperWebView = WebView(requireContext()).apply {
+                      settings.apply {
+                          javaScriptEnabled = true
+                          domStorageEnabled = true
+                          userAgentString = "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36"
+                      }
+                      CookieManager.getInstance().setAcceptCookie(true)
+                      CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
+
+                      webViewClient = object : WebViewClient() {
+                          override fun onPageFinished(view: WebView?, url: String?) {
+                              super.onPageFinished(view, url)
+                              CookieManager.getInstance().flush()
+                              handler.postDelayed({
+                                  if (!isAdded || view == null) return@postDelayed
+                                  val js = """
+                                      (function() {
+                                          var links = Array.from(document.querySelectorAll('a[href]'));
+                                          var out = [];
+                                          var seen = {};
+                                          for (var i = 0; i < links.length; i++) {
+                                              var h = links[i].href || '';
+                                              var t = (links[i].innerText || links[i].getAttribute('title') || links[i].getAttribute('aria-label') || '').trim().replace(/\s+/g, ' ');
+                                              if (t.length > 4 && h.startsWith('http') && !seen[h]) {
+                                                  seen[h] = true;
+                                                  out.push({title: t, url: h});
+                                              }
+                                          }
+                                          return JSON.stringify(out.slice(0, 60));
+                                      })();
+                                  """.trimIndent()
+                                  view.evaluateJavascript(js) { rawJson ->
+                                      if (!isAdded) return@evaluateJavascript
+                                      progress.visibility = View.GONE
+                                      val parsed = parseCandidates(channel, rawJson ?: "[]")
+                                      if (parsed.isEmpty()) {
+                                          tvHeader.text = "لم تظهر قائمة تلقائية — اضغط (تصفح مباشر / التقاط)"
+                                      } else {
+                                          tvHeader.text = "أحدث ${parsed.size} حلقة — $channel (من الأحدث للأقدم)"
+                                          recycler.adapter = EpisodeAdapter(parsed) { ep ->
+                                              SessionStore.saveRecent(requireContext(), ep.title, ep.url, ep.channel)
+                                              startActivity(Intent(requireContext(), PlayerActivity::class.java).apply {
+                                                  putExtra("PAGE_URL", ep.url)
+                                                  putExtra("TITLE", ep.title)
+                                                  putExtra("CHANNEL", ep.channel)
+                                              })
+                                          }
+                                      }
+                                  }
+                              }, 2500)
+                          }
+                      }
+                      loadUrl(targetUrl)
+                  }
+              }
+
+              private fun parseCandidates(channel: String, rawJson: String): List<EpisodeItem> {
+                  val list = mutableListOf<EpisodeItem>()
+                  try {
+                      val cleaned = rawJson.trim().removeSurrounding("\"")
+                          .replace("\\\"", "\"")
+                          .replace("\\\\", "\\")
+                      val arr = JSONArray(cleaned)
+                      var rank = 1
+                      for (i in 0 until arr.length()) {
+                          val obj = arr.getJSONObject(i)
+                          val title = obj.optString("title").trim()
+                          val href = obj.optString("url").trim()
+                          val valid = if (channel == "2M") {
+                              href.contains("2m.ma") && !href.endsWith("/replay") && !href.endsWith("/ar")
+                          } else {
+                              href.contains("aljazeera360.com") && href.length > "https://www.aljazeera360.com/".length
+                          }
+                          if (valid && title.length > 4) {
+                              list.add(EpisodeItem(title, href, channel, rank++))
+                          }
+                      }
+                  } catch (_: Exception) {
+                  }
+                  return list
+              }
+
+              override fun onDestroyView() {
+                  super.onDestroyView()
+                  handler.removeCallbacksAndMessages(null)
+                  scraperWebView?.destroy()
+                  scraperWebView = null
+              }
+          }
+          EOF
+
+          cat << 'EOF' > app/src/main/java/com/catchup/app/SettingsFragment.kt
+          package com.catchup.app
+
+          import android.content.Intent
+          import android.os.Bundle
+          import android.view.LayoutInflater
+          import android.view.View
+          import android.view.ViewGroup
+          import android.webkit.CookieManager
+          import android.widget.Button
+          import android.widget.TextView
+          import android.widget.Toast
+          import androidx.fragment.app.Fragment
+
+          class SettingsFragment : Fragment() {
+
+              private lateinit var tvCookieInfo: TextView
+
+              override fun onCreateView(
+                  inflater: LayoutInflater,
+                  container: ViewGroup?,
+                  savedInstanceState: Bundle?
+              ): View {
+                  val v = inflater.inflate(R.layout.fragment_settings, container, false)
+                  tvCookieInfo = v.findViewById(R.id.tvCookieInfo)
+                  val btnLogin: Button = v.findViewById(R.id.btnLoginAJ360)
+                  val btnClear: Button = v.findViewById(R.id.btnClearSession)
+
+                  btnLogin.setOnClickListener {
+                      startActivity(Intent(requireContext(), LoginActivity::class.java))
+                  }
+
+                  btnClear.setOnClickListener {
+                      CookieManager.getInstance().removeAllCookies {
+                          if (isAdded) {
+                              updateInfo()
+                              Toast.makeText(requireContext(), "تم مسح الجلسة المحفوظة", Toast.LENGTH_SHORT).show()
+                          }
+                      }
+                  }
+
+                  updateInfo()
+                  return v
+              }
+
+              override fun onResume() {
+                  super.onResume()
+                  updateInfo()
+              }
+
+              private fun updateInfo() {
+                  if (!isAdded) return
+                  tvCookieInfo.text = if (SessionStore.hasAJ360Cookies()) {
+                      "حالة الجزيرة 360: مسجل الدخول (Cookies محفوظة وجاهزة للتشغيل)."
+                  } else {
+                      "حالة الجزيرة 360: غير مسجل الدخول. اضغط الزر أدناه للدخول بحسابك."
+                  }
+              }
+          }
+          EOF
+
+          cat << 'EOF' > app/src/main/java/com/catchup/app/LoginActivity.kt
           package com.catchup.app
 
           import android.annotation.SuppressLint
@@ -520,24 +1103,24 @@ jobs:
           import android.widget.Toast
           import androidx.appcompat.app.AppCompatActivity
 
-          class SettingsActivity : AppCompatActivity() {
+          class LoginActivity : AppCompatActivity() {
 
               @SuppressLint("SetJavaScriptEnabled")
               override fun onCreate(savedInstanceState: Bundle?) {
                   super.onCreate(savedInstanceState)
-                  setContentView(R.layout.activity_settings)
+                  setContentView(R.layout.activity_login)
 
-                  val webView: WebView = findViewById(R.id.loginWebView)
-                  val btnDone: Button = findViewById(R.id.btnDoneLogin)
+                  val webView: WebView = findViewById(R.id.webLogin)
+                  val btnSave: Button = findViewById(R.id.btnSaveSession)
 
-                  val settings = webView.settings
-                  settings.javaScriptEnabled = true
-                  settings.domStorageEnabled = true
-                  settings.userAgentString = "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36"
+                  webView.settings.apply {
+                      javaScriptEnabled = true
+                      domStorageEnabled = true
+                      userAgentString = "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36"
+                  }
 
-                  val cookieManager = CookieManager.getInstance()
-                  cookieManager.setAcceptCookie(true)
-                  cookieManager.setAcceptThirdPartyCookies(webView, true)
+                  CookieManager.getInstance().setAcceptCookie(true)
+                  CookieManager.getInstance().setAcceptThirdPartyCookies(webView, true)
 
                   webView.webViewClient = object : WebViewClient() {
                       override fun onPageFinished(view: WebView?, url: String?) {
@@ -548,9 +1131,9 @@ jobs:
 
                   webView.loadUrl("https://www.aljazeera360.com/")
 
-                  btnDone.setOnClickListener {
+                  btnSave.setOnClickListener {
                       CookieManager.getInstance().flush()
-                      Toast.makeText(this, "تم حفظ جلسة الدخول بنجاح!", Toast.LENGTH_SHORT).show()
+                      Toast.makeText(this, "تم حفظ جلسة الجزيرة 360", Toast.LENGTH_SHORT).show()
                       finish()
                   }
               }
@@ -565,8 +1148,8 @@ jobs:
           import android.os.Bundle
           import android.view.View
           import android.webkit.*
+          import android.widget.LinearLayout
           import android.widget.TextView
-          import android.widget.Toast
           import androidx.appcompat.app.AppCompatActivity
           import androidx.media3.common.MediaItem
           import androidx.media3.exoplayer.ExoPlayer
@@ -576,9 +1159,10 @@ jobs:
 
               private var player: ExoPlayer? = null
               private lateinit var playerView: PlayerView
-              private lateinit var tvExtracting: TextView
+              private lateinit var layoutExtracting: LinearLayout
+              private lateinit var tvPlayerStatus: TextView
               private var hiddenWebView: WebView? = null
-              private var isStreamStarted = false
+              private var streamStarted = false
 
               @SuppressLint("SetJavaScriptEnabled")
               override fun onCreate(savedInstanceState: Bundle?) {
@@ -586,47 +1170,46 @@ jobs:
                   setContentView(R.layout.activity_player)
 
                   playerView = findViewById(R.id.playerView)
-                  tvExtracting = findViewById(R.id.tvExtracting)
+                  layoutExtracting = findViewById(R.id.layoutExtracting)
+                  tvPlayerStatus = findViewById(R.id.tvPlayerStatus)
 
-                  val pageUrl = intent.getStringExtra("PAGE_URL") ?: ""
-                  if (pageUrl.isEmpty()) {
+                  val targetUrl = intent.getStringExtra("PAGE_URL") ?: ""
+                  if (targetUrl.isBlank()) {
                       finish()
                       return
                   }
 
-                  // إذا كان الرابط مباشراً بالفعل
-                  if (pageUrl.contains(".m3u8") || pageUrl.contains(".mp4")) {
-                      startExoPlayer(pageUrl)
+                  if (targetUrl.contains(".m3u8") || targetUrl.contains(".mp4")) {
+                      playStream(targetUrl)
                   } else {
-                      extractStreamFromPage(pageUrl)
+                      extractStream(targetUrl)
                   }
               }
 
               @SuppressLint("SetJavaScriptEnabled")
-              private fun extractStreamFromPage(pageUrl: String) {
+              private fun extractStream(pageUrl: String) {
+                  tvPlayerStatus.text = "جاري التقاط البث للحلقة..."
                   hiddenWebView = WebView(this).apply {
-                      settings.javaScriptEnabled = true
-                      settings.domStorageEnabled = true
-                      settings.mediaPlaybackRequiresUserGesture = false
-                      settings.userAgentString = "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36"
-
-                      val cookieManager = CookieManager.getInstance()
-                      cookieManager.setAcceptCookie(true)
-                      cookieManager.setAcceptThirdPartyCookies(this, true)
+                      settings.apply {
+                          javaScriptEnabled = true
+                          domStorageEnabled = true
+                          mediaPlaybackRequiresUserGesture = false
+                          userAgentString = "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36"
+                      }
+                      CookieManager.getInstance().setAcceptCookie(true)
+                      CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
 
                       webViewClient = object : WebViewClient() {
                           override fun shouldInterceptRequest(
                               view: WebView?,
                               request: WebResourceRequest?
                           ): WebResourceResponse? {
-                              val url = request?.url.toString()
-                              if (!isStreamStarted && (url.contains(".m3u8") || url.contains(".mp4")) &&
-                                  !url.contains("ads") && !url.contains("doubleclick") && !url.contains("imasdk")
+                              val u = request?.url?.toString() ?: ""
+                              if (!streamStarted && (u.contains(".m3u8") || u.contains(".mp4")) &&
+                                  !u.contains("ads") && !u.contains("doubleclick") && !u.contains("imasdk")
                               ) {
-                                  isStreamStarted = true
-                                  runOnUiThread {
-                                      startExoPlayer(url)
-                                  }
+                                  streamStarted = true
+                                  runOnUiThread { playStream(u) }
                               }
                               return super.shouldInterceptRequest(view, request)
                           }
@@ -635,16 +1218,15 @@ jobs:
                   }
               }
 
-              private fun startExoPlayer(streamUrl: String) {
-                  tvExtracting.visibility = View.GONE
+              private fun playStream(streamUrl: String) {
+                  layoutExtracting.visibility = View.GONE
                   hiddenWebView?.stopLoading()
                   hiddenWebView?.destroy()
                   hiddenWebView = null
 
                   player = ExoPlayer.Builder(this).build().also { exo ->
                       playerView.player = exo
-                      val mediaItem = MediaItem.fromUri(Uri.parse(streamUrl))
-                      exo.setMediaItem(mediaItem)
+                      exo.setMediaItem(MediaItem.fromUri(Uri.parse(streamUrl)))
                       exo.prepare()
                       exo.playWhenReady = true
                   }
@@ -664,10 +1246,82 @@ jobs:
           }
           EOF
 
-      - name: Commit and push IPTV CatchUp v2
+          cat << 'EOF' > app/src/main/java/com/catchup/app/MainActivity.kt
+          package com.catchup.app
+
+          import android.os.Bundle
+          import android.widget.TextView
+          import androidx.appcompat.app.AppCompatActivity
+          import androidx.fragment.app.Fragment
+          import com.google.android.material.bottomnavigation.BottomNavigationView
+
+          class MainActivity : AppCompatActivity() {
+
+              private lateinit var tvTopTitle: TextView
+              private lateinit var tvBadge: TextView
+              private lateinit var bottomNav: BottomNavigationView
+
+              override fun onCreate(savedInstanceState: Bundle?) {
+                  super.onCreate(savedInstanceState)
+                  setContentView(R.layout.activity_main)
+
+                  tvTopTitle = findViewById(R.id.tvTopTitle)
+                  tvBadge = findViewById(R.id.tvActiveChannelBadge)
+                  bottomNav = findViewById(R.id.bottomNav)
+
+                  updateChannelBadge(SessionStore.getActiveChannel(this))
+
+                  bottomNav.setOnItemSelectedListener { item ->
+                      when (item.itemId) {
+                          R.id.nav_home -> {
+                              tvTopTitle.text = "CatchUp Studio"
+                              openFragment(HomeFragment { ch ->
+                                  updateChannelBadge(ch)
+                                  bottomNav.selectedItemId = R.id.nav_episodes
+                              })
+                              true
+                          }
+                          R.id.nav_episodes -> {
+                              tvTopTitle.text = "البرامج والحلقات"
+                              openFragment(EpisodesFragment())
+                              true
+                          }
+                          R.id.nav_settings -> {
+                              tvTopTitle.text = "الإعدادات"
+                              openFragment(SettingsFragment())
+                              true
+                          }
+                          else -> false
+                      }
+                  }
+
+                  if (savedInstanceState == null) {
+                      bottomNav.selectedItemId = R.id.nav_home
+                  }
+              }
+
+              private fun updateChannelBadge(channel: String) {
+                  if (channel == "2M") {
+                      tvBadge.text = "2M"
+                      tvBadge.setBackgroundResource(R.drawable.bg_badge_green)
+                  } else {
+                      tvBadge.text = "AJ 360"
+                      tvBadge.setBackgroundResource(R.drawable.bg_badge_blue)
+                  }
+              }
+
+              private fun openFragment(fragment: Fragment) {
+                  supportFragmentManager.beginTransaction()
+                      .replace(R.id.fragmentContainer, fragment)
+                      .commit()
+              }
+          }
+          EOF
+
+      - name: Commit and push CatchUp v3
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add .
-          git commit -m "Upgrade to Native IPTV CatchUp UI with ExoPlayer and Settings" || exit 0
+          git commit -m "Build CatchUp v3 multi-page app with JS scraping and live capture" || exit 0
           git push
