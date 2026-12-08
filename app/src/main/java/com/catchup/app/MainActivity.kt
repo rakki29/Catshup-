@@ -1,17 +1,9 @@
 package com.catchup.app
 
-import android.annotation.SuppressLint
 import android.content.Intent
 import android.os.Bundle
-import android.os.Handler
-import android.os.Looper
 import android.view.LayoutInflater
 import android.view.View
-import android.webkit.CookieManager
-import android.webkit.WebResourceRequest
-import android.webkit.WebResourceResponse
-import android.webkit.WebView
-import android.webkit.WebViewClient
 import android.widget.Button
 import android.widget.FrameLayout
 import android.widget.LinearLayout
@@ -20,15 +12,12 @@ import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
-import org.json.JSONArray
 
 class MainActivity : AppCompatActivity() {
 
     private lateinit var rootContainer: FrameLayout
-    private val handler = Handler(Looper.getMainLooper())
     private var currentChannel = "2M"
     private var onLandingScreen = true
-    private var liveWebViewRef: WebView? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -40,7 +29,6 @@ class MainActivity : AppCompatActivity() {
 
     private fun showLandingHub() {
         onLandingScreen = true
-        destroyLiveWebView()
         val view = LayoutInflater.from(this).inflate(R.layout.view_landing_hub, rootContainer, false)
         rootContainer.removeAllViews()
         rootContainer.addView(view)
@@ -52,17 +40,17 @@ class MainActivity : AppCompatActivity() {
         val tvAJStatus: TextView = view.findViewById(R.id.tvLandingAJStatus)
         val tvHint: TextView = view.findViewById(R.id.tvLandingHint)
 
-        tvAJStatus.text = if (PrefsStore.hasAJ360Session()) {
-            "جلسة الجزيرة 360 مفعّلة • برامج وحوارات ووثائقيات en mode replay."
+        tvAJStatus.text = if (PrefsStore.hasAJ360Session(this)) {
+            "حساب الجزيرة 360 متصل • الجلسة محفوظة."
         } else {
-            "برامج وحوارات ووثائقيات en mode replay • يمكنك ربط الحساب من الإعدادات."
+            "برامج وحوارات ووثائقيات en mode replay • تسجيل الدخول عبر الجزيرة 360."
         }
 
         fun updateSelectionVisual() {
-            if (currentChannel == "2M") {
-                tvHint.text = "المحددة حالياً: دوزيم 2M (en mode replay) — اضغط الدخول أو انقر على البطاقة"
+            tvHint.text = if (currentChannel == "2M") {
+                "المحددة حالياً: دوزيم 2M (en mode replay) — اضغط الدخول أو انقر على البطاقة"
             } else {
-                tvHint.text = "المحددة حالياً: الجزيرة 360 (en mode replay) — اضغط الدخول أو انقر على البطاقة"
+                "المحددة حالياً: الجزيرة 360 (en mode replay) — اضغط الدخول أو انقر على البطاقة"
             }
         }
         updateSelectionVisual()
@@ -104,12 +92,10 @@ class MainActivity : AppCompatActivity() {
         card2M.requestFocus()
     }
 
-    @SuppressLint("SetJavaScriptEnabled")
     private fun showStudioWorkspace(channel: String) {
         onLandingScreen = false
         currentChannel = channel
         PrefsStore.setChannel(this, channel)
-        destroyLiveWebView()
 
         val view = LayoutInflater.from(this).inflate(R.layout.view_studio_workspace, rootContainer, false)
         rootContainer.removeAllViews()
@@ -126,9 +112,8 @@ class MainActivity : AppCompatActivity() {
         val progressCenter: ProgressBar = view.findViewById(R.id.progressCenter)
         val recyclerPrograms: RecyclerView = view.findViewById(R.id.recyclerProgramsColumn)
         val recyclerCenter: RecyclerView = view.findViewById(R.id.recyclerCenterFeed)
-        val webCenter: WebView = view.findViewById(R.id.webCenterLive)
-        liveWebViewRef = webCenter
 
+        btnWeb.text = "دخول الجزيرة 360"
         recyclerPrograms.layoutManager = LinearLayoutManager(this)
         recyclerCenter.layoutManager = LinearLayoutManager(this)
 
@@ -142,35 +127,26 @@ class MainActivity : AppCompatActivity() {
             tvPlatformTag.setBackgroundResource(R.drawable.bg_pill_cyan)
         }
 
-        setupWebViewSafe(webCenter)
-
-        fun openEpisodeTarget(title: String, pageUrl: String) {
-            if (PrefsStore.isAutoLive(this)) {
-                startActivity(Intent(this, PlayerActivity::class.java).apply {
-                    putExtra("PAGE_URL", pageUrl)
-                    putExtra("TITLE", title)
-                })
-            } else {
-                recyclerCenter.visibility = View.GONE
-                webCenter.visibility = View.VISIBLE
-                tvStageTitle.text = "البث والاستعراض المباشر: $title"
-                webCenter.loadUrl(pageUrl)
-            }
+        fun openVideoPlayer(ep: CuratedEpisode) {
+            startActivity(Intent(this, PlayerActivity::class.java).apply {
+                putExtra("TITLE", ep.title)
+                putExtra("STREAM_URL", ep.pageUrl)
+                putExtra("DATE_LABEL", ep.dateLabel)
+                putExtra("CHANNEL", ep.channel)
+            })
         }
 
         fun renderRandomSelection() {
-            webCenter.visibility = View.GONE
             recyclerCenter.visibility = View.VISIBLE
             tvStageTitle.text = "مختارات RANDOM لجميع البرامج"
             val curated = CatalogData.buildRandomCuratedPool(channel)
             recyclerCenter.adapter = CuratedEpisodeAdapter(curated) { ep ->
-                openEpisodeTarget(ep.title, ep.pageUrl)
+                openVideoPlayer(ep)
             }
         }
 
         val programs = CatalogData.programsFor(channel)
         recyclerPrograms.adapter = ProgramColumnAdapter(programs) { prog ->
-            webCenter.visibility = View.GONE
             recyclerCenter.visibility = View.VISIBLE
             progressCenter.visibility = View.VISIBLE
             tvStageTitle.text = "${prog.name} — أحدث الحلقات"
@@ -186,26 +162,15 @@ class MainActivity : AppCompatActivity() {
                 )
             }
             recyclerCenter.adapter = CuratedEpisodeAdapter(initialList) { ep ->
-                openEpisodeTarget(ep.title, ep.pageUrl)
+                openVideoPlayer(ep)
             }
             progressCenter.visibility = View.GONE
         }
 
-        btnRandom.setOnClickListener {
-            renderRandomSelection()
-        }
+        btnRandom.setOnClickListener { renderRandomSelection() }
 
         btnWeb.setOnClickListener {
-            val url = if (channel == "2M") "https://2m.ma/ar/replay" else "https://www.aljazeera360.com/"
-            if (webCenter.visibility == View.VISIBLE) {
-                renderRandomSelection()
-            } else {
-                recyclerCenter.visibility = View.GONE
-                webCenter.visibility = View.VISIBLE
-                webCenter.requestFocus()
-                tvStageTitle.text = "تصفح مباشر والتقاط — $channel"
-                webCenter.loadUrl(url)
-            }
+            startActivity(Intent(this, LoginActivity::class.java))
         }
 
         btnSwitch.setOnClickListener {
@@ -217,57 +182,10 @@ class MainActivity : AppCompatActivity() {
             startActivity(Intent(this, LoginActivity::class.java))
         }
 
-        btnBack.setOnClickListener {
-            showLandingHub()
-        }
+        btnBack.setOnClickListener { showLandingHub() }
 
         renderRandomSelection()
         recyclerPrograms.requestFocus()
-    }
-
-    @SuppressLint("SetJavaScriptEnabled")
-    private fun setupWebViewSafe(wv: WebView) {
-        try {
-            wv.settings.apply {
-                javaScriptEnabled = true
-                domStorageEnabled = true
-                mediaPlaybackRequiresUserGesture = false
-                userAgentString = "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36"
-            }
-            CookieManager.getInstance().setAcceptCookie(true)
-            CookieManager.getInstance().setAcceptThirdPartyCookies(wv, true)
-            wv.webViewClient = object : WebViewClient() {
-                override fun shouldInterceptRequest(
-                    view: WebView?,
-                    request: WebResourceRequest?
-                ): WebResourceResponse? {
-                    val u = request?.url?.toString() ?: ""
-                    if ((u.contains(".m3u8") || u.contains(".mp4")) &&
-                        !u.contains("ads") && !u.contains("doubleclick") && !u.contains("imasdk")
-                    ) {
-                        handler.post {
-                            if (!isFinishing && !isDestroyed) {
-                                startActivity(Intent(this@MainActivity, PlayerActivity::class.java).apply {
-                                    putExtra("PAGE_URL", u)
-                                    putExtra("TITLE", view?.title ?: "بث مباشر")
-                                })
-                            }
-                        }
-                    }
-                    return super.shouldInterceptRequest(view, request)
-                }
-            }
-        } catch (_: Exception) {
-        }
-    }
-
-    private fun destroyLiveWebView() {
-        try {
-            liveWebViewRef?.stopLoading()
-            liveWebViewRef?.destroy()
-        } catch (_: Exception) {
-        }
-        liveWebViewRef = null
     }
 
     @Deprecated("Deprecated in Java")
@@ -279,10 +197,157 @@ class MainActivity : AppCompatActivity() {
             super.onBackPressed()
         }
     }
+}          EOF
+
+cat << 'EOF' > app/src/main/java/com/catchup/app/LoginActivity.kt
+package com.catchup.app
+
+import android.content.Intent
+import android.net.Uri
+import android.os.Bundle
+import android.widget.Button
+import android.widget.TextView
+import android.widget.Toast
+import androidx.appcompat.app.AppCompatActivity
+
+class LoginActivity : AppCompatActivity() {
+
+    private val ajUrl = "https://www.aljazeera360.com/"
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContentView(R.layout.activity_login)
+
+        val tvTitle: TextView = findViewById(R.id.tvLoginTitle)
+        val btnSave: Button = findViewById(R.id.btnSaveSession)
+        val btnClear: Button = findViewById(R.id.btnClearCookies)
+
+        tvTitle.text = "تسجيل الدخول عبر متصفح خارجي (Chrome) — الجزيرة 360"
+        btnClear.text = "فتح Chrome"
+        btnSave.text = "تأكيد الدخول"
+
+        openExternalBrowser()
+
+        btnClear.setOnClickListener {
+            openExternalBrowser()
+        }
+
+        btnSave.setOnClickListener {
+            PrefsStore.setExternalLoginConfirmed(this, true)
+            Toast.makeText(this, "تم تأكيد حالة تسجيل الدخول في الجزيرة 360", Toast.LENGTH_SHORT).show()
+            finish()
+        }
+    }
+
+    private fun openExternalBrowser() {
+        try {
+            val chromeIntent = Intent(Intent.ACTION_VIEW, Uri.parse(ajUrl)).apply {
+                setPackage("com.android.chrome")
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            startActivity(chromeIntent)
+            return
+        } catch (_: Exception) {
+        }
+
+        try {
+            val genericIntent = Intent(Intent.ACTION_VIEW, Uri.parse(ajUrl)).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            startActivity(Intent.createChooser(genericIntent, "اختر المتصفح لتسجيل الدخول"))
+        } catch (_: Exception) {
+            Toast.makeText(this, "تعذر فتح المتصفح الخارجي على الجهاز", Toast.LENGTH_SHORT).show()
+        }
+    }
+}          EOF
+
+cat << 'EOF' > app/src/main/java/com/catchup/app/PlayerActivity.kt
+package com.catchup.app
+
+import android.content.Intent
+import android.net.Uri
+import android.os.Bundle
+import android.view.View
+import android.widget.Button
+import android.widget.LinearLayout
+import android.widget.TextView
+import androidx.appcompat.app.AppCompatActivity
+import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.Player
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.ui.PlayerView
+
+class PlayerActivity : AppCompatActivity() {
+
+    private var player: ExoPlayer? = null
+    private lateinit var playerView: PlayerView
+    private lateinit var layoutExtracting: LinearLayout
+    private lateinit var tvPlayerStatus: TextView
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContentView(R.layout.activity_player)
+
+        playerView = findViewById(R.id.playerView)
+        layoutExtracting = findViewById(R.id.layoutExtracting)
+        tvPlayerStatus = findViewById(R.id.tvPlayerStatus)
+        val btnClose: Button = findViewById(R.id.btnClosePlayer)
+        val btnLogin: Button = findViewById(R.id.btnPlayerLogin)
+        val title = intent.getStringExtra("TITLE") ?: "حلقة مختارة"
+        val streamUrl = intent.getStringExtra("STREAM_URL") ?: intent.getStringExtra("PAGE_URL") ?: ""
+
+        btnClose.setOnClickListener { finish() }
+        btnLogin.setOnClickListener {
+            startActivity(Intent(this, LoginActivity::class.java))
+        }
+
+        if (streamUrl.isBlank()) {
+            tvPlayerStatus.text = "$title — لا يوجد رابط فيديو مباشر متاح حالياً"
+            return
+        }
+
+        startVideoPlayer(title, streamUrl)
+    }
+
+    private fun startVideoPlayer(title: String, streamUrl: String) {
+        try {
+            tvPlayerStatus.text = "جاري تشغيل: $title"
+            player?.release()
+            player = ExoPlayer.Builder(this).build().also { exo ->
+                playerView.player = exo
+                exo.addListener(object : Player.Listener {
+                    override fun onPlaybackStateChanged(playbackState: Int) {
+                        if (playbackState == Player.STATE_READY || playbackState == Player.STATE_BUFFERING) {
+                            layoutExtracting.visibility = View.GONE
+                            playerView.visibility = View.VISIBLE
+                        }
+                    }
+
+                    override fun onPlayerError(error: PlaybackException) {
+                        layoutExtracting.visibility = View.VISIBLE
+                        playerView.visibility = View.GONE
+                        tvPlayerStatus.text = "تعذر تشغيل البث المباشر (${error.errorCodeName})"
+                    }
+                })
+                exo.setMediaItem(MediaItem.fromUri(Uri.parse(streamUrl)))
+                exo.prepare()
+                exo.playWhenReady = true
+            }
+        } catch (_: Exception) {
+            tvPlayerStatus.text = "حدث خطأ أثناء تهيئة مشغل الفيديو"
+        }
+    }
+
+    override fun onStop() {
+        super.onStop()
+        player?.release()
+        player = null
+    }
 
     override fun onDestroy() {
-        handler.removeCallbacksAndMessages(null)
-        destroyLiveWebView()
+        player?.release()
+        player = null
         super.onDestroy()
     }
-}
+}          EOF
