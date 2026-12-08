@@ -202,6 +202,7 @@ class MainActivity : AppCompatActivity() {
             } else {
                 recyclerCenter.visibility = View.GONE
                 webCenter.visibility = View.VISIBLE
+                webCenter.requestFocus()
                 tvStageTitle.text = "تصفح مباشر والتقاط — $channel"
                 webCenter.loadUrl(url)
             }

@@ -9,17 +9,19 @@
         android:layout_width="match_parent"
         android:layout_height="60dp"
         android:background="#111827"
+        android:descendantFocusability="beforeDescendants"
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingHorizontal="16dp">
 
         <TextView
+            android:id="@+id/tvLoginTitle"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:text="حساب الجزيرة 360 وإعدادات الجلسة"
             android:textColor="#F8FAFC"
-            android:textSize="16sp"
+            android:textSize="15sp"
             android:textStyle="bold" />
 
         <Button
@@ -28,10 +30,13 @@
             android:layout_height="42dp"
             android:layout_marginEnd="8dp"
             android:background="@drawable/bg_btn_secondary"
+            android:clickable="true"
             android:focusable="true"
+            android:focusableInTouchMode="true"
+            android:nextFocusRight="@+id/btnSaveSession"
             android:paddingHorizontal="14dp"
             android:text="مسح الجلسة"
-            android:textColor="#FCA5A5"
+            android:textColor="#E2E8F0"
             android:textSize="12sp"
             android:textStyle="bold" />
 
@@ -40,7 +45,10 @@
             android:layout_width="wrap_content"
             android:layout_height="42dp"
             android:background="@drawable/bg_btn_primary"
+            android:clickable="true"
             android:focusable="true"
+            android:focusableInTouchMode="true"
+            android:nextFocusLeft="@+id/btnClearCookies"
             android:paddingHorizontal="16dp"
             android:text="حفظ والعودة"
             android:textColor="#FFFFFF"
@@ -51,5 +59,6 @@
     <WebView
         android:id="@+id/webLogin"
         android:layout_width="match_parent"
-        android:layout_height="match_parent" />
+        android:layout_height="match_parent"
+        android:focusable="true" />
 </LinearLayout>
