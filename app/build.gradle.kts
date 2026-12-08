@@ -11,8 +11,8 @@ android {
         applicationId = "com.catchup.app"
         minSdk = 24
         targetSdk = 34
-        versionCode = 12
-        versionName = "5.3"
+        versionCode = 13
+        versionName = "5.4"
     }
 
     signingConfigs {
