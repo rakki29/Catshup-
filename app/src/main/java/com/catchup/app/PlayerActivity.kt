@@ -5,8 +5,8 @@ import android.net.Uri
 import android.os.Bundle
 import android.view.View
 import android.webkit.*
+import android.widget.LinearLayout
 import android.widget.TextView
-import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.media3.common.MediaItem
 import androidx.media3.exoplayer.ExoPlayer
@@ -16,9 +16,10 @@ class PlayerActivity : AppCompatActivity() {
 
     private var player: ExoPlayer? = null
     private lateinit var playerView: PlayerView
-    private lateinit var tvExtracting: TextView
+    private lateinit var layoutExtracting: LinearLayout
+    private lateinit var tvPlayerStatus: TextView
     private var hiddenWebView: WebView? = null
-    private var isStreamStarted = false
+    private var streamStarted = false
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -26,47 +27,46 @@ class PlayerActivity : AppCompatActivity() {
         setContentView(R.layout.activity_player)
 
         playerView = findViewById(R.id.playerView)
-        tvExtracting = findViewById(R.id.tvExtracting)
+        layoutExtracting = findViewById(R.id.layoutExtracting)
+        tvPlayerStatus = findViewById(R.id.tvPlayerStatus)
 
-        val pageUrl = intent.getStringExtra("PAGE_URL") ?: ""
-        if (pageUrl.isEmpty()) {
+        val targetUrl = intent.getStringExtra("PAGE_URL") ?: ""
+        if (targetUrl.isBlank()) {
             finish()
             return
         }
 
-        // إذا كان الرابط مباشراً بالفعل
-        if (pageUrl.contains(".m3u8") || pageUrl.contains(".mp4")) {
-            startExoPlayer(pageUrl)
+        if (targetUrl.contains(".m3u8") || targetUrl.contains(".mp4")) {
+            playStream(targetUrl)
         } else {
-            extractStreamFromPage(pageUrl)
+            extractStream(targetUrl)
         }
     }
 
     @SuppressLint("SetJavaScriptEnabled")
-    private fun extractStreamFromPage(pageUrl: String) {
+    private fun extractStream(pageUrl: String) {
+        tvPlayerStatus.text = "جاري التقاط البث للحلقة..."
         hiddenWebView = WebView(this).apply {
-            settings.javaScriptEnabled = true
-            settings.domStorageEnabled = true
-            settings.mediaPlaybackRequiresUserGesture = false
-            settings.userAgentString = "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36"
-
-            val cookieManager = CookieManager.getInstance()
-            cookieManager.setAcceptCookie(true)
-            cookieManager.setAcceptThirdPartyCookies(this, true)
+            settings.apply {
+                javaScriptEnabled = true
+                domStorageEnabled = true
+                mediaPlaybackRequiresUserGesture = false
+                userAgentString = "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36"
+            }
+            CookieManager.getInstance().setAcceptCookie(true)
+            CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
 
             webViewClient = object : WebViewClient() {
                 override fun shouldInterceptRequest(
                     view: WebView?,
                     request: WebResourceRequest?
                 ): WebResourceResponse? {
-                    val url = request?.url.toString()
-                    if (!isStreamStarted && (url.contains(".m3u8") || url.contains(".mp4")) &&
-                        !url.contains("ads") && !url.contains("doubleclick") && !url.contains("imasdk")
+                    val u = request?.url?.toString() ?: ""
+                    if (!streamStarted && (u.contains(".m3u8") || u.contains(".mp4")) &&
+                        !u.contains("ads") && !u.contains("doubleclick") && !u.contains("imasdk")
                     ) {
-                        isStreamStarted = true
-                        runOnUiThread {
-                            startExoPlayer(url)
-                        }
+                        streamStarted = true
+                        runOnUiThread { playStream(u) }
                     }
                     return super.shouldInterceptRequest(view, request)
                 }
@@ -75,16 +75,15 @@ class PlayerActivity : AppCompatActivity() {
         }
     }
 
-    private fun startExoPlayer(streamUrl: String) {
-        tvExtracting.visibility = View.GONE
+    private fun playStream(streamUrl: String) {
+        layoutExtracting.visibility = View.GONE
         hiddenWebView?.stopLoading()
         hiddenWebView?.destroy()
         hiddenWebView = null
 
         player = ExoPlayer.Builder(this).build().also { exo ->
             playerView.player = exo
-            val mediaItem = MediaItem.fromUri(Uri.parse(streamUrl))
-            exo.setMediaItem(mediaItem)
+            exo.setMediaItem(MediaItem.fromUri(Uri.parse(streamUrl)))
             exo.prepare()
             exo.playWhenReady = true
         }

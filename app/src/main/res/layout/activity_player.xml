@@ -12,14 +12,27 @@
         app:show_buffering="when_playing"
         app:use_controller="true" />
 
-    <TextView
-        android:id="@+id/tvExtracting"
+    <LinearLayout
+        android:id="@+id/layoutExtracting"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="center"
-        android:background="#AA000000"
-        android:padding="16dp"
-        android:text="جاري جلب البث المباشر للحلقة..."
-        android:textColor="#FFFFFF"
-        android:textSize="16sp" />
+        android:background="#CC161B22"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:padding="20dp">
+
+        <ProgressBar
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content" />
+
+        <TextView
+            android:id="@+id/tvPlayerStatus"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:text="جاري استخراج رابط الحلقة..."
+            android:textColor="#F0F6FC"
+            android:textSize="15sp" />
+    </LinearLayout>
 </FrameLayout>

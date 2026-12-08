@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:padding="16dp">
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="الإعدادات والحسابات"
+        android:textColor="#F0F6FC"
+        android:textSize="20sp"
+        android:textStyle="bold"
+        android:layout_marginBottom="14dp" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@drawable/bg_card_dark"
+        android:orientation="vertical"
+        android:padding="16dp"
+        android:layout_marginBottom="14dp">
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="حساب الجزيرة 360"
+            android:textColor="#58A6FF"
+            android:textSize="16sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tvCookieInfo"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:text="يتم حفظ جلسة تسجيل الدخول (Cookies) محلياً لتشغيل محتوى الجزيرة 360."
+            android:textColor="#8B949E"
+            android:textSize="13sp" />
+
+        <Button
+            android:id="@+id/btnLoginAJ360"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:layout_marginTop="12dp"
+            android:backgroundTint="#1F6FEB"
+            android:text="تسجيل الدخول / إدارة حساب الجزيرة 360"
+            android:textColor="#FFFFFF" />
+
+        <Button
+            android:id="@+id/btnClearSession"
+            android:layout_width="match_parent"
+            android:layout_height="44dp"
+            android:layout_marginTop="8dp"
+            android:backgroundTint="#21262D"
+            android:text="مسح بيانات الجلسة (Cookies)"
+            android:textColor="#F85149" />
+    </LinearLayout>
+
+</LinearLayout>

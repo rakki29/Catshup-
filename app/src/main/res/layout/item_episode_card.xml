@@ -2,24 +2,24 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:orientation="vertical"
-    android:background="#161B22"
-    android:padding="14dp"
-    android:layout_marginBottom="8dp"
+    android:layout_marginBottom="10dp"
+    android:background="@drawable/bg_card_dark"
+    android:clickable="true"
     android:focusable="true"
-    android:clickable="true">
+    android:orientation="vertical"
+    android:padding="14dp">
 
     <TextView
-        android:id="@+id/tvProgramTitle"
+        android:id="@+id/tvEpisodeTitle"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="عنوان البرنامج أو الحلقة"
+        android:text="عنوان الحلقة"
         android:textColor="#F0F6FC"
-        android:textSize="16sp"
+        android:textSize="15sp"
         android:textStyle="bold" />
 
     <TextView
-        android:id="@+id/tvProgramMeta"
+        android:id="@+id/tvEpisodeSub"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="4dp"

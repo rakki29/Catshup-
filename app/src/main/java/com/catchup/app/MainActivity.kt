@@ -1,120 +1,69 @@
 package com.catchup.app
 
-import android.content.Intent
 import android.os.Bundle
-import android.view.View
-import android.webkit.CookieManager
-import android.widget.Button
-import android.widget.ProgressBar
 import android.widget.TextView
-import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
-import androidx.recyclerview.widget.LinearLayoutManager
-import androidx.recyclerview.widget.RecyclerView
-import kotlinx.coroutines.*
-import org.jsoup.Jsoup
+import androidx.fragment.app.Fragment
+import com.google.android.material.bottomnavigation.BottomNavigationView
 
 class MainActivity : AppCompatActivity() {
 
-    private lateinit var recyclerPrograms: RecyclerView
-    private lateinit var progressBar: ProgressBar
-    private lateinit var tvStatus: TextView
-    private val scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
+    private lateinit var tvTopTitle: TextView
+    private lateinit var tvBadge: TextView
+    private lateinit var bottomNav: BottomNavigationView
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
 
-        recyclerPrograms = findViewById(R.id.recyclerPrograms)
-        progressBar = findViewById(R.id.progressBar)
-        tvStatus = findViewById(R.id.tvStatus)
+        tvTopTitle = findViewById(R.id.tvTopTitle)
+        tvBadge = findViewById(R.id.tvActiveChannelBadge)
+        bottomNav = findViewById(R.id.bottomNav)
 
-        val btnSettings: Button = findViewById(R.id.btnSettings)
-        val btn2M: Button = findViewById(R.id.btnChannel2M)
-        val btnAJ360: Button = findViewById(R.id.btnChannelAJ360)
+        updateChannelBadge(SessionStore.getActiveChannel(this))
 
-        recyclerPrograms.layoutManager = LinearLayoutManager(this)
-
-        btnSettings.setOnClickListener {
-            startActivity(Intent(this, SettingsActivity::class.java))
-        }
-
-        btn2M.setOnClickListener {
-            loadPrograms("2M", "https://2m.ma/ar/replay")
-        }
-
-        btnAJ360.setOnClickListener {
-            loadPrograms("الجزيرة 360", "https://www.aljazeera360.com/")
-        }
-
-        // تحميل قناة 2M افتراضياً عند الفتح
-        loadPrograms("2M", "https://2m.ma/ar/replay")
-    }
-
-    private fun loadPrograms(channel: String, url: String) {
-        progressBar.visibility = View.VISIBLE
-        tvStatus.text = "جاري جلب أحدث برامج $channel..."
-        recyclerPrograms.adapter = null
-
-        scope.launch {
-            val list = withContext(Dispatchers.IO) {
-                fetchProgramsFromWeb(channel, url)
-            }
-            progressBar.visibility = View.GONE
-            if (list.isEmpty()) {
-                tvStatus.text = "لم يتم العثور على حلقات مباشرة. تأكد من تسجيل الدخول في الإعدادات للجزيرة 360."
-            } else {
-                tvStatus.text = "برامج $channel (${list.size} برنامج - من الأحدث للأقدم)"
-                recyclerPrograms.adapter = ProgramAdapter(list) { selected ->
-                    val intent = Intent(this@MainActivity, PlayerActivity::class.java).apply {
-                        putExtra("PAGE_URL", selected.pageUrl)
-                        putExtra("TITLE", selected.title)
-                    }
-                    startActivity(intent)
+        bottomNav.setOnItemSelectedListener { item ->
+            when (item.itemId) {
+                R.id.nav_home -> {
+                    tvTopTitle.text = "CatchUp Studio"
+                    openFragment(HomeFragment { ch ->
+                        updateChannelBadge(ch)
+                        bottomNav.selectedItemId = R.id.nav_episodes
+                    })
+                    true
                 }
+                R.id.nav_episodes -> {
+                    tvTopTitle.text = "البرامج والحلقات"
+                    openFragment(EpisodesFragment())
+                    true
+                }
+                R.id.nav_settings -> {
+                    tvTopTitle.text = "الإعدادات"
+                    openFragment(SettingsFragment())
+                    true
+                }
+                else -> false
             }
+        }
+
+        if (savedInstanceState == null) {
+            bottomNav.selectedItemId = R.id.nav_home
         }
     }
 
-    private fun fetchProgramsFromWeb(channel: String, url: String): List<ProgramItem> {
-        val results = mutableListOf<ProgramItem>()
-        val seenUrls = mutableSetOf<String>()
-        try {
-            val cookies = CookieManager.getInstance().getCookie(url) ?: ""
-            val doc = Jsoup.connect(url)
-                .userAgent("Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36")
-                .header("Cookie", cookies)
-                .timeout(15000)
-                .get()
-
-            val links = doc.select("a[href]")
-            var index = 0
-            for (link in links) {
-                val href = link.absUrl("href")
-                var title = link.text().trim()
-                if (title.isEmpty()) {
-                    title = link.attr("title").trim()
-                }
-
-                val isRelevant = if (channel == "2M") {
-                    href.contains("2m.ma") && (href.contains("/replay/") || href.contains("/news/") || href.contains("/episode/"))
-                } else {
-                    href.contains("aljazeera360.com") && (href.contains("/program/") || href.contains("/episode/") || href.contains("/watch/") || href.contains("/video/"))
-                }
-
-                if (isRelevant && title.length > 4 && !seenUrls.contains(href)) {
-                    seenUrls.add(href)
-                    results.add(ProgramItem(title, href, channel, index++))
-                }
-            }
-        } catch (e: Exception) {
-            e.printStackTrace()
+    private fun updateChannelBadge(channel: String) {
+        if (channel == "2M") {
+            tvBadge.text = "2M"
+            tvBadge.setBackgroundResource(R.drawable.bg_badge_green)
+        } else {
+            tvBadge.text = "AJ 360"
+            tvBadge.setBackgroundResource(R.drawable.bg_badge_blue)
         }
-        return results
     }
 
-    override fun onDestroy() {
-        super.onDestroy()
-        scope.cancel()
+    private fun openFragment(fragment: Fragment) {
+        supportFragmentManager.beginTransaction()
+            .replace(R.id.fragmentContainer, fragment)
+            .commit()
     }
 }
