@@ -14,3 +14,4 @@ dependencyResolutionManagement {
 }
 rootProject.name = "CatchUpStudio"
 include(":app")
+

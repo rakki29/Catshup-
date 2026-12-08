@@ -35,3 +35,4 @@ class CuratedEpisodeAdapter(
 
     override fun getItemCount(): Int = items.size
 }
+

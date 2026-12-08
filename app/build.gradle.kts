@@ -11,8 +11,8 @@ android {
         applicationId = "com.catchup.app"
         minSdk = 24
         targetSdk = 34
-        versionCode = 11
-        versionName = "5.2"
+        versionCode = 12
+        versionName = "5.3"
     }
 
     signingConfigs {
@@ -65,3 +65,4 @@ dependencies {
     implementation("androidx.media3:media3-exoplayer-hls:1.3.1")
     implementation("androidx.media3:media3-ui:1.3.1")
 }
+
