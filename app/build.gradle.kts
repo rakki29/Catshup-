@@ -11,13 +11,35 @@ android {
         applicationId = "com.catchup.app"
         minSdk = 24
         targetSdk = 34
-        versionCode = 4
-        versionName = "4.0"
+        versionCode = 6
+        versionName = "4.2"
+    }
+
+    signingConfigs {
+        create("catchupKey") {
+            val ksFile = rootProject.file("keystore/catchup-release.jks")
+            if (ksFile.exists()) {
+                storeFile = ksFile
+                storePassword = System.getenv("KEYSTORE_PASSWORD") ?: "CatchUp2026Pass"
+                keyAlias = System.getenv("KEY_ALIAS") ?: "catchup_key"
+                keyPassword = System.getenv("KEY_PASSWORD") ?: "CatchUp2026Pass"
+            }
+        }
     }
 
     buildTypes {
+        getByName("debug") {
+            val ksFile = rootProject.file("keystore/catchup-release.jks")
+            if (ksFile.exists()) {
+                signingConfig = signingConfigs.getByName("catchupKey")
+            }
+        }
         release {
             isMinifyEnabled = false
+            val ksFile = rootProject.file("keystore/catchup-release.jks")
+            if (ksFile.exists()) {
+                signingConfig = signingConfigs.getByName("catchupKey")
+            }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"

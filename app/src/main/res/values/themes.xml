@@ -1,8 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <style name="Widget.CatchUp.Button" parent="Widget.Material3.Button">
+        <item name="android:backgroundTint">@null</item>
+        <item name="backgroundTint">@null</item>
+    </style>
     <style name="Theme.CatchUpStudio" parent="Theme.Material3.Dark.NoActionBar">
-        <item name="colorPrimary">#E50914</item>
-        <item name="colorSecondary">#00E5FF</item>
+        <item name="colorPrimary">#38BDF8</item>
+        <item name="colorSecondary">#10B981</item>
         <item name="android:windowBackground">#090D16</item>
+        <item name="materialButtonStyle">@style/Widget.CatchUp.Button</item>
     </style>
 </resources>
