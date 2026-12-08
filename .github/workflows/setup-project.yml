@@ -36,22 +36,22 @@ jobs:
           fi
 
           python3 - << 'PYEOF'
-import pathlib, re
-
-p = pathlib.Path(".github/workflows/build.yml")
-if p.exists():
-    content = p.read_text(encoding="utf-8")
-    # Replace artifact name line under upload-artifact step cleanly
-    new_content, count = re.subn(
-        r"(^[ \t]*name:\s*)CatchUp-TV-Studio[^\r\n]*",
-        r"\1CatchUp-TV-Studio-v4.1-c5",
-        content,
-        flags=re.MULTILINE,
-    )
-    if count > 0:
-        p.write_text(new_content, encoding="utf-8")
-        print("Updated build.yml artifact name count:", count)
-PYEOF
+          import pathlib, re
+          
+          p = pathlib.Path(".github/workflows/build.yml")
+          if p.exists():
+              content = p.read_text(encoding="utf-8")
+              # Replace artifact name line under upload-artifact step cleanly
+              new_content, count = re.subn(
+                  r"(^[ \t]*name:\s*)CatchUp-TV-Studio[^\r\n]*",
+                  r"\1CatchUp-TV-Studio-v4.1-c5",
+                  content,
+                  flags=re.MULTILINE,
+              )
+              if count > 0:
+                  p.write_text(new_content, encoding="utf-8")
+                  print("Updated build.yml artifact name count:", count)
+          PYEOF
 
           cat << 'EOF' > app/proguard-rules.pro
           -keepattributes *Annotation*
