@@ -141,9 +141,9 @@ class PlayerActivity : AppCompatActivity() {
                 CookieManager.getInstance().flush()
                 handler.postDelayed({
                     if (streamStarted || fallbackTriggered || isFinishing || isDestroyed) return@postDelayed
-                    val js = "(function(){var vids=Array.from(document.querySelectorAll('video, source'));for(var i=0;i<vids.length;i++){var s=vids[i].src||vids[i].getAttribute('src')||'';if(s.startsWith('http'))return s;}var html=document.documentElement.innerHTML||'';var m=html.match(/https?:\/\/[^"'\s<>]+?\.(m3u8|mp4)[^"'\s<>]*/i);return m?m[0]:'';})()"
+                    val js = """(function(){var vids=Array.from(document.querySelectorAll('video, source'));for(var i=0;i<vids.length;i++){var s=vids[i].src||vids[i].getAttribute('src')||'';if(s.startsWith('http'))return s;}var html=document.documentElement.innerHTML||'';var m=html.match(/https?:\/\/[^"'\s<>]+?\.(m3u8|mp4)[^"'\s<>]*/i);return m?m[0]:'';})()"""
                     view?.evaluateJavascript(js) { raw ->
-                        val found = raw?.trim()?.removeSurrounding(""") ?: ""
+                        val found = raw?.trim()?.removeSurrounding("\"") ?: ""
                         if (!streamStarted && found.startsWith("http") && isCandidateMediaUrl(found)) {
                             streamStarted = true
                             playStream(found)
