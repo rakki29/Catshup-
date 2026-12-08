@@ -186,7 +186,7 @@ jobs:
           <?xml version="1.0" encoding="utf-8"?>
           <androidx.coordinatorlayout.widget.CoordinatorLayout
               xmlns:android="http://schemas.android.com/apk/res/android"
-              xmlns:app="http://schemas.android.com/apk/res/android"
+              xmlns:app="http://schemas.android.com/apk/res-auto"
               android:layout_width="match_parent"
               android:layout_height="match_parent"
               android:background="#0D1117">
@@ -197,7 +197,6 @@ jobs:
                   android:orientation="vertical"
                   android:paddingBottom="72dp">
 
-                  <!-- شريط علوي نظيف بلا تداخل -->
                   <LinearLayout
                       android:layout_width="match_parent"
                       android:layout_height="56dp"
@@ -231,7 +230,6 @@ jobs:
                           android:textStyle="bold" />
                   </LinearLayout>
 
-                  <!-- حاوية الصفحات -->
                   <FrameLayout
                       android:id="@+id/fragmentContainer"
                       android:layout_width="match_parent"
@@ -272,7 +270,6 @@ jobs:
                       android:textStyle="bold"
                       android:layout_marginBottom="12dp" />
 
-                  <!-- بطاقة قناة 2M -->
                   <LinearLayout
                       android:id="@+id/card2M"
                       android:layout_width="match_parent"
@@ -313,7 +310,6 @@ jobs:
                           android:textSize="13sp" />
                   </LinearLayout>
 
-                  <!-- بطاقة الجزيرة 360 -->
                   <LinearLayout
                       android:id="@+id/cardAJ360"
                       android:layout_width="match_parent"
@@ -382,7 +378,6 @@ jobs:
               android:orientation="vertical"
               android:padding="12dp">
 
-              <!-- مبدل القناة داخل صفحة البرامج -->
               <LinearLayout
                   android:layout_width="match_parent"
                   android:layout_height="wrap_content"
@@ -449,7 +444,6 @@ jobs:
                   android:layout_height="0dp"
                   android:layout_weight="1" />
 
-              <!-- وضع التصفح المباشر والتقاط الروابط داخل نفس القسم عند الحاجة -->
               <WebView
                   android:id="@+id/liveExtractorWebView"
                   android:layout_width="match_parent"
