@@ -93,8 +93,8 @@ jobs:
                   applicationId = "com.catchup.app"
                   minSdk = 24
                   targetSdk = 34
-                  versionCode = 12
-                  versionName = "5.3"
+                  versionCode = 13
+                  versionName = "5.4"
               }
 
               signingConfigs {
@@ -962,7 +962,6 @@ jobs:
           cat << 'EOF' > app/src/main/res/layout/activity_player.xml
           <?xml version="1.0" encoding="utf-8"?>
           <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
-              xmlns:app="http://schemas.android.com/apk/res/auto"
               android:id="@+id/playerRoot"
               android:layout_width="match_parent"
               android:layout_height="match_parent"
@@ -972,9 +971,7 @@ jobs:
                   android:id="@+id/playerView"
                   android:layout_width="match_parent"
                   android:layout_height="match_parent"
-                  android:visibility="gone"
-                  app:show_buffering="when_playing"
-                  app:use_controller="true" />
+                  android:visibility="gone" />
 
               <LinearLayout
                   android:id="@+id/layoutExtracting"
@@ -1034,7 +1031,6 @@ jobs:
                   </LinearLayout>
               </LinearLayout>
           </FrameLayout>
- 
           EOF
 
           cat << 'EOF' > app/src/main/java/com/catchup/app/CatalogData.kt
