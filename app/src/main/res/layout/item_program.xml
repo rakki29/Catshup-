@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:background="#161B22"
+    android:padding="14dp"
+    android:layout_marginBottom="8dp"
+    android:focusable="true"
+    android:clickable="true">
+
+    <TextView
+        android:id="@+id/tvProgramTitle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="عنوان البرنامج أو الحلقة"
+        android:textColor="#F0F6FC"
+        android:textSize="16sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/tvProgramMeta"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:text="الأحدث • اضغط للتشغيل"
+        android:textColor="#58A6FF"
+        android:textSize="12sp" />
+</LinearLayout>
