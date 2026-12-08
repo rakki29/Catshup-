@@ -146,25 +146,10 @@ class EpisodesFragment : Fragment() {
                     CookieManager.getInstance().flush()
                     handler.postDelayed({
                         if (!isAdded || view == null) return@postDelayed
-                        val js = """
-                            (function() {
-                                var links = Array.from(document.querySelectorAll('a[href]'));
-                                var out = [];
-                                var seen = {};
-                                for (var i = 0; i < links.length; i++) {
-                                    var h = links[i].href || '';
-                                    var t = (links[i].innerText || links[i].getAttribute('title') || links[i].getAttribute('aria-label') || '').trim().replace(/\s+/g, ' ');
-                                    if (t.length > 4 && h.startsWith('http') && !seen[h]) {
-                                        seen[h] = true;
-                                        out.push({title: t, url: h});
-                                    }
-                                }
-                                return JSON.stringify(out.slice(0, 60));
-                            })();
-                        """.trimIndent()
+                        val js = "(function(){var links=Array.from(document.querySelectorAll('a[href]'));var out=[];var seen={};for(var i=0;i<links.length;i++){var h=links[i].href||'';var t=(links[i].innerText||links[i].getAttribute('title')||links[i].getAttribute('aria-label')||'').trim().replace(/\\s+/g,' ');if(t.length>4&&h.startsWith('http')&&!seen[h]){seen[h]=true;out.push({title:t,url:h});}}return JSON.stringify(out.slice(0,60));})()"
                         view.evaluateJavascript(js) { rawJson ->
                             if (!isAdded) return@evaluateJavascript
-                            progress.visibility = View.GONE
+                            this@EpisodesFragment.progress.visibility = View.GONE
                             val parsed = parseCandidates(channel, rawJson ?: "[]")
                             if (parsed.isEmpty()) {
                                 tvHeader.text = "لم تظهر قائمة تلقائية — اضغط (تصفح مباشر / التقاط)"
