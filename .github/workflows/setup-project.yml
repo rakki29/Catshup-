@@ -15,41 +15,8 @@ jobs:
 
       - name: Create project files
         run: |
-          mkdir -p .github/workflows
           mkdir -p app/src/main/java/com/catchup/app
           mkdir -p app/src/main/res/layout
-
-          cat << 'EOF' > .github/workflows/build.yml
-          name: Build CatchUp APK
-
-          on:
-            push:
-              branches: [ main ]
-            workflow_dispatch:
-
-          jobs:
-            build:
-              runs-on: ubuntu-latest
-              steps:
-                - name: Checkout code
-                  uses: actions/checkout@v4
-                - name: Set up JDK 17
-                  uses: actions/setup-java@v4
-                  with:
-                    java-version: '17'
-                    distribution: 'temurin'
-                - name: Setup Gradle
-                  uses: gradle/actions/setup-gradle@v3
-                  with:
-                    gradle-version: '8.7'
-                - name: Build Debug APK
-                  run: gradle assembleDebug
-                - name: Upload APK
-                  uses: actions/upload-artifact@v4
-                  with:
-                    name: CatchUp-2M-AJ360-APK
-                    path: app/build/outputs/apk/debug/app-debug.apk
-          EOF
 
           cat << 'EOF' > settings.gradle.kts
           pluginManagement {
@@ -352,5 +319,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add .
-          git commit -m "Initialize CatchUp project structure" || exit 0
+          git commit -m "Add CatchUp project files" || exit 0
           git push
