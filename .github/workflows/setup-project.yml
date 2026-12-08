@@ -41,12 +41,14 @@ jobs:
           -keepclassmembers class * {
               @android.webkit.JavascriptInterface <methods>;
           }
+ 
           EOF
 
           cat << 'EOF' > gradle.properties
           org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8
           android.useAndroidX=true
           android.nonTransitiveRClass=true
+ 
           EOF
 
           cat << 'EOF' > settings.gradle.kts
@@ -66,6 +68,7 @@ jobs:
           }
           rootProject.name = "CatchUpStudio"
           include(":app")
+ 
           EOF
 
           cat << 'EOF' > build.gradle.kts
@@ -73,6 +76,7 @@ jobs:
               id("com.android.application") version "8.4.0" apply false
               id("org.jetbrains.kotlin.android") version "1.9.23" apply false
           }
+ 
           EOF
 
           cat << 'EOF' > app/build.gradle.kts
@@ -89,8 +93,8 @@ jobs:
                   applicationId = "com.catchup.app"
                   minSdk = 24
                   targetSdk = 34
-                  versionCode = 11
-                  versionName = "5.2"
+                  versionCode = 12
+                  versionName = "5.3"
               }
 
               signingConfigs {
@@ -143,6 +147,7 @@ jobs:
               implementation("androidx.media3:media3-exoplayer-hls:1.3.1")
               implementation("androidx.media3:media3-ui:1.3.1")
           }
+ 
           EOF
 
           cat << 'EOF' > app/src/main/res/values/themes.xml
@@ -159,6 +164,7 @@ jobs:
                   <item name="materialButtonStyle">@style/Widget.CatchUp.Button</item>
               </style>
           </resources>
+ 
           EOF
 
           cat << 'EOF' > app/src/main/res/drawable/tv_banner.xml
@@ -172,6 +178,7 @@ jobs:
                   android:endColor="#090D16" />
               <stroke android:width="2dp" android:color="#38BDF8" />
           </shape>
+ 
           EOF
 
           cat << 'EOF' > app/src/main/AndroidManifest.xml
@@ -216,6 +223,7 @@ jobs:
               </application>
 
           </manifest>
+ 
           EOF
 
           cat << 'EOF' > app/src/main/res/drawable/bg_hero_2m.xml
@@ -252,6 +260,7 @@ jobs:
                   </shape>
               </item>
           </selector>
+ 
           EOF
 
           cat << 'EOF' > app/src/main/res/drawable/bg_hero_aj360.xml
@@ -288,6 +297,7 @@ jobs:
                   </shape>
               </item>
           </selector>
+ 
           EOF
 
           cat << 'EOF' > app/src/main/res/drawable/bg_tv_focus_card.xml
@@ -322,6 +332,7 @@ jobs:
                   </shape>
               </item>
           </selector>
+ 
           EOF
 
           cat << 'EOF' > app/src/main/res/drawable/bg_btn_primary.xml
@@ -349,6 +360,7 @@ jobs:
                   </shape>
               </item>
           </selector>
+ 
           EOF
 
           cat << 'EOF' > app/src/main/res/drawable/bg_btn_secondary.xml
@@ -369,6 +381,7 @@ jobs:
                   </shape>
               </item>
           </selector>
+ 
           EOF
 
           cat << 'EOF' > app/src/main/res/drawable/bg_pill_emerald.xml
@@ -378,6 +391,7 @@ jobs:
               <stroke android:width="1dp" android:color="#10B981" />
               <corners android:radius="999dp" />
           </shape>
+ 
           EOF
 
           cat << 'EOF' > app/src/main/res/drawable/bg_pill_cyan.xml
@@ -387,6 +401,7 @@ jobs:
               <stroke android:width="1dp" android:color="#38BDF8" />
               <corners android:radius="999dp" />
           </shape>
+ 
           EOF
 
           cat << 'EOF' > app/src/main/res/drawable/bg_pill_amber.xml
@@ -396,6 +411,7 @@ jobs:
               <stroke android:width="1dp" android:color="#F59E0B" />
               <corners android:radius="999dp" />
           </shape>
+ 
           EOF
 
           cat << 'EOF' > app/src/main/res/layout/activity_main.xml
@@ -405,6 +421,7 @@ jobs:
               android:layout_width="match_parent"
               android:layout_height="match_parent"
               android:background="#090D16" />
+ 
           EOF
 
           cat << 'EOF' > app/src/main/res/layout/view_landing_hub.xml
@@ -595,6 +612,7 @@ jobs:
               </LinearLayout>
 
           </LinearLayout>
+ 
           EOF
 
           cat << 'EOF' > app/src/main/res/layout/view_studio_workspace.xml
@@ -772,6 +790,7 @@ jobs:
               </LinearLayout>
 
           </LinearLayout>
+ 
           EOF
 
           cat << 'EOF' > app/src/main/res/layout/item_program_nav.xml
@@ -806,6 +825,7 @@ jobs:
                   android:textColor="#94A3B8"
                   android:textSize="11sp" />
           </LinearLayout>
+ 
           EOF
 
           cat << 'EOF' > app/src/main/res/layout/item_episode_rich.xml
@@ -868,6 +888,7 @@ jobs:
                   android:textColor="#94A3B8"
                   android:textSize="12sp" />
           </LinearLayout>
+ 
           EOF
 
           cat << 'EOF' > app/src/main/res/layout/activity_login.xml
@@ -935,6 +956,7 @@ jobs:
                   android:layout_height="match_parent"
                   android:focusable="true" />
           </LinearLayout>
+ 
           EOF
 
           cat << 'EOF' > app/src/main/res/layout/activity_player.xml
@@ -1011,7 +1033,9 @@ jobs:
                           android:textStyle="bold" />
                   </LinearLayout>
               </LinearLayout>
-          </FrameLayout>          EOF
+          </FrameLayout>
+ 
+          EOF
 
           cat << 'EOF' > app/src/main/java/com/catchup/app/CatalogData.kt
           package com.catchup.app
@@ -1092,6 +1116,7 @@ jobs:
                   return pool.shuffled()
               }
           }
+ 
           EOF
 
           cat << 'EOF' > app/src/main/java/com/catchup/app/PrefsStore.kt
@@ -1135,7 +1160,8 @@ jobs:
                   return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
                       .getBoolean(KEY_AJ_LOGIN, false)
               }
-          }          EOF
+          }
+          EOF
 
           cat << 'EOF' > app/src/main/java/com/catchup/app/ProgramColumnAdapter.kt
           package com.catchup.app
@@ -1171,6 +1197,7 @@ jobs:
 
               override fun getItemCount(): Int = items.size
           }
+ 
           EOF
 
           cat << 'EOF' > app/src/main/java/com/catchup/app/CuratedEpisodeAdapter.kt
@@ -1211,6 +1238,7 @@ jobs:
 
               override fun getItemCount(): Int = items.size
           }
+ 
           EOF
 
           cat << 'EOF' > app/src/main/java/com/catchup/app/MainActivity.kt
@@ -1413,7 +1441,8 @@ jobs:
                       super.onBackPressed()
                   }
               }
-          }          EOF
+          }
+          EOF
 
           cat << 'EOF' > app/src/main/java/com/catchup/app/LoginActivity.kt
           package com.catchup.app
@@ -1475,7 +1504,8 @@ jobs:
                       Toast.makeText(this, "تعذر فتح المتصفح الخارجي على الجهاز", Toast.LENGTH_SHORT).show()
                   }
               }
-          }          EOF
+          }
+          EOF
 
           cat << 'EOF' > app/src/main/java/com/catchup/app/PlayerActivity.kt
           package com.catchup.app
@@ -1566,7 +1596,8 @@ jobs:
                   player = null
                   super.onDestroy()
               }
-          }          EOF
+          }
+          EOF
 
       - name: Commit and push CatchUp v4 TV & Mobile Studio
         run: |
