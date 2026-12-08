@@ -11,36 +11,56 @@ import androidx.appcompat.app.AppCompatActivity
 
 class LoginActivity : AppCompatActivity() {
 
+    private var webView: WebView? = null
+
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_login)
 
-        val webView: WebView = findViewById(R.id.webLogin)
+        val wv: WebView = findViewById(R.id.webLogin)
+        webView = wv
         val btnSave: Button = findViewById(R.id.btnSaveSession)
+        val btnClear: Button = findViewById(R.id.btnClearCookies)
 
-        webView.settings.apply {
-            javaScriptEnabled = true
-            domStorageEnabled = true
-            userAgentString = "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36"
+        try {
+            wv.settings.apply {
+                javaScriptEnabled = true
+                domStorageEnabled = true
+                userAgentString = "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36"
+            }
+            CookieManager.getInstance().setAcceptCookie(true)
+            CookieManager.getInstance().setAcceptThirdPartyCookies(wv, true)
+            wv.webViewClient = object : WebViewClient() {
+                override fun onPageFinished(view: WebView?, url: String?) {
+                    super.onPageFinished(view, url)
+                    CookieManager.getInstance().flush()
+                }
+            }
+            wv.loadUrl("https://www.aljazeera360.com/")
+        } catch (_: Exception) {
         }
 
-        CookieManager.getInstance().setAcceptCookie(true)
-        CookieManager.getInstance().setAcceptThirdPartyCookies(webView, true)
-
-        webView.webViewClient = object : WebViewClient() {
-            override fun onPageFinished(view: WebView?, url: String?) {
-                super.onPageFinished(view, url)
-                CookieManager.getInstance().flush()
+        btnClear.setOnClickListener {
+            CookieManager.getInstance().removeAllCookies {
+                Toast.makeText(this, "تم مسح بيانات الجلسة", Toast.LENGTH_SHORT).show()
             }
         }
 
-        webView.loadUrl("https://www.aljazeera360.com/")
-
         btnSave.setOnClickListener {
             CookieManager.getInstance().flush()
-            Toast.makeText(this, "تم حفظ جلسة الجزيرة 360", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "تم حفظ الجلسة", Toast.LENGTH_SHORT).show()
             finish()
         }
+    }
+
+    override fun onDestroy() {
+        try {
+            webView?.stopLoading()
+            webView?.destroy()
+        } catch (_: Exception) {
+        }
+        webView = null
+        super.onDestroy()
     }
 }

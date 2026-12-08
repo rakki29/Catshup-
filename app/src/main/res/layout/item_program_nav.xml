@@ -2,28 +2,30 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginBottom="10dp"
-    android:background="@drawable/bg_card_dark"
+    android:layout_marginBottom="8dp"
+    android:background="@drawable/bg_tv_focus_card"
     android:clickable="true"
     android:focusable="true"
     android:orientation="vertical"
-    android:padding="14dp">
+    android:padding="12dp">
 
     <TextView
-        android:id="@+id/tvEpisodeTitle"
+        android:id="@+id/tvProgName"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="عنوان الحلقة"
-        android:textColor="#F0F6FC"
-        android:textSize="15sp"
+        android:maxLines="2"
+        android:ellipsize="end"
+        android:text="اسم البرنامج"
+        android:textColor="#F8FAFC"
+        android:textSize="14sp"
         android:textStyle="bold" />
 
     <TextView
-        android:id="@+id/tvEpisodeSub"
+        android:id="@+id/tvProgMeta"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="4dp"
-        android:text="الأحدث • اضغط للتشغيل"
-        android:textColor="#58A6FF"
-        android:textSize="12sp" />
+        android:text="محدث • اضغط للاستعراض"
+        android:textColor="#94A3B8"
+        android:textSize="11sp" />
 </LinearLayout>

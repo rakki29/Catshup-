@@ -17,10 +17,10 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="center"
-        android:background="#CC161B22"
+        android:background="#E6111827"
         android:gravity="center"
         android:orientation="vertical"
-        android:padding="20dp">
+        android:padding="24dp">
 
         <ProgressBar
             android:layout_width="wrap_content"
@@ -30,9 +30,10 @@
             android:id="@+id/tvPlayerStatus"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
-            android:text="جاري استخراج رابط الحلقة..."
-            android:textColor="#F0F6FC"
-            android:textSize="15sp" />
+            android:layout_marginTop="12dp"
+            android:text="جاري تجهيز البث..."
+            android:textColor="#F8FAFC"
+            android:textSize="16sp"
+            android:textStyle="bold" />
     </LinearLayout>
 </FrameLayout>

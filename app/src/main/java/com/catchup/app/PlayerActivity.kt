@@ -3,8 +3,14 @@ package com.catchup.app
 import android.annotation.SuppressLint
 import android.net.Uri
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.view.View
-import android.webkit.*
+import android.webkit.CookieManager
+import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
+import android.webkit.WebView
+import android.webkit.WebViewClient
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
@@ -19,6 +25,7 @@ class PlayerActivity : AppCompatActivity() {
     private lateinit var layoutExtracting: LinearLayout
     private lateinit var tvPlayerStatus: TextView
     private var hiddenWebView: WebView? = null
+    private val handler = Handler(Looper.getMainLooper())
     private var streamStarted = false
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -45,18 +52,19 @@ class PlayerActivity : AppCompatActivity() {
 
     @SuppressLint("SetJavaScriptEnabled")
     private fun extractStream(pageUrl: String) {
-        tvPlayerStatus.text = "جاري التقاط البث للحلقة..."
-        hiddenWebView = WebView(this).apply {
-            settings.apply {
+        tvPlayerStatus.text = "جاري التقاط البث..."
+        try {
+            val wv = WebView(this)
+            hiddenWebView = wv
+            wv.settings.apply {
                 javaScriptEnabled = true
                 domStorageEnabled = true
                 mediaPlaybackRequiresUserGesture = false
                 userAgentString = "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36"
             }
             CookieManager.getInstance().setAcceptCookie(true)
-            CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
-
-            webViewClient = object : WebViewClient() {
+            CookieManager.getInstance().setAcceptThirdPartyCookies(wv, true)
+            wv.webViewClient = object : WebViewClient() {
                 override fun shouldInterceptRequest(
                     view: WebView?,
                     request: WebResourceRequest?
@@ -66,26 +74,37 @@ class PlayerActivity : AppCompatActivity() {
                         !u.contains("ads") && !u.contains("doubleclick") && !u.contains("imasdk")
                     ) {
                         streamStarted = true
-                        runOnUiThread { playStream(u) }
+                        handler.post {
+                            if (!isFinishing && !isDestroyed) {
+                                playStream(u)
+                            }
+                        }
                     }
                     return super.shouldInterceptRequest(view, request)
                 }
             }
-            loadUrl(pageUrl)
+            wv.loadUrl(pageUrl)
+        } catch (_: Exception) {
+            tvPlayerStatus.text = "تعذر تشغيل البث تلقائياً"
         }
     }
 
     private fun playStream(streamUrl: String) {
-        layoutExtracting.visibility = View.GONE
-        hiddenWebView?.stopLoading()
-        hiddenWebView?.destroy()
-        hiddenWebView = null
+        try {
+            layoutExtracting.visibility = View.GONE
+            hiddenWebView?.stopLoading()
+            hiddenWebView?.destroy()
+            hiddenWebView = null
 
-        player = ExoPlayer.Builder(this).build().also { exo ->
-            playerView.player = exo
-            exo.setMediaItem(MediaItem.fromUri(Uri.parse(streamUrl)))
-            exo.prepare()
-            exo.playWhenReady = true
+            player?.release()
+            player = ExoPlayer.Builder(this).build().also { exo ->
+                playerView.player = exo
+                exo.setMediaItem(MediaItem.fromUri(Uri.parse(streamUrl)))
+                exo.prepare()
+                exo.playWhenReady = true
+            }
+        } catch (_: Exception) {
+            tvPlayerStatus.text = "خطأ أثناء تشغيل الفيديو"
         }
     }
 
@@ -96,8 +115,15 @@ class PlayerActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
-        super.onDestroy()
-        hiddenWebView?.destroy()
+        handler.removeCallbacksAndMessages(null)
+        try {
+            hiddenWebView?.stopLoading()
+            hiddenWebView?.destroy()
+        } catch (_: Exception) {
+        }
+        hiddenWebView = null
         player?.release()
+        player = null
+        super.onDestroy()
     }
 }
