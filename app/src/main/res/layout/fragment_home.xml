@@ -18,7 +18,6 @@
             android:textStyle="bold"
             android:layout_marginBottom="12dp" />
 
-        <!-- بطاقة قناة 2M -->
         <LinearLayout
             android:id="@+id/card2M"
             android:layout_width="match_parent"
@@ -59,7 +58,6 @@
                 android:textSize="13sp" />
         </LinearLayout>
 
-        <!-- بطاقة الجزيرة 360 -->
         <LinearLayout
             android:id="@+id/cardAJ360"
             android:layout_width="match_parent"

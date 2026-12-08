@@ -5,7 +5,6 @@
     android:orientation="vertical"
     android:padding="12dp">
 
-    <!-- مبدل القناة داخل صفحة البرامج -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -72,7 +71,6 @@
         android:layout_height="0dp"
         android:layout_weight="1" />
 
-    <!-- وضع التصفح المباشر والتقاط الروابط داخل نفس القسم عند الحاجة -->
     <WebView
         android:id="@+id/liveExtractorWebView"
         android:layout_width="match_parent"
